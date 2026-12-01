@@ -923,104 +923,104 @@ the CBOR-LD payload does not use semantic compression.
       <section>
         <h3>JSON-LD to CBOR-LD Encoding Algorithm</h3>
         <p>
-This algorithm takes a map `typeTable`, an integer `registryEntryId`, and a JSON-LD
-document `jsonldDocument` as inputs, and returns a byte sequence `cborldBytes`.
+This algorithm takes a map |typeTable|, an integer |registryEntryId|, and a JSON-LD
+document |jsonldDocument| as inputs, and returns a byte sequence |cborldBytes|.
         </p>
         <ol>
           <li>
-Set `prefix` to the result of passing `registryEntryId` to
+Set |prefix| to the result of passing |registryEntryId| to
 <a href="#get-cbor-tag-structure-algorithm"></a>.
           </li>
           <li>
-Set `state` to an empty map.
+Set |state| to an empty map.
           </li>
           <li>
-If the registry entry associated with `registryEntryId` requires semantic compression:
+If the registry entry associated with |registryEntryId| requires semantic compression:
           <ol>
             <li>
-Set `state.strategy` to "compression".
+Set |state|`.strategy` to "compression".
             </li>
             <li>
-Set `state.typeTable` to `typeTable`.
+Set |state|`.typeTable` to |typeTable|.
             </li>
             <li>
-Set `state.registryEntryId` to `registryEntryId`.
+Set |state|`.registryEntryId` to |registryEntryId|.
             </li>
             <li>
-Set `state` to the result of passing `state` to
+Set |state| to the result of passing |state| to
 <a href="#initialize-conversion-algorithm"></a>.
             </li>
             <li>
-Set `output` to the result of passing `state` and `jsonldDocument`
-as `inputDocuments` to <a href="#convert-document-algorithm"></a>.
+Set |output| to the result of passing |state| and |jsonldDocument|
+as |inputDocuments| to <a href="#convert-document-algorithm"></a>.
             </li>
             <li>
-Set `suffix` to the <a href="#serializing-the-internal-representation-in-cbor">CBOR serialization</a>
-of `output`.
+Set |suffix| to the <a href="#serializing-the-internal-representation-in-cbor">CBOR serialization</a>
+of |output|.
             </li>
           </ol>
           </li>
           <li>
-Otherwise, set `suffix` to the <a href="#serializing-the-internal-representation-in-cbor">CBOR serialization</a>
-of `jsonldDocument`.
+Otherwise, set |suffix| to the <a href="#serializing-the-internal-representation-in-cbor">CBOR serialization</a>
+of |jsonldDocument|.
           </li>
           <li>
-Set `cborldBytes` to the concatenation of `prefix` and `suffix`.
+Set |cborldBytes| to the concatenation of |prefix| and |suffix|.
           </li>
           <li>
-Return `cborldBytes`.
+Return |cborldBytes|.
           </li>
         </ol>
       </section>
       <section>
         <h3>CBOR-LD to JSON-LD Decoding Algorithm</h3>
         <p>
-This algorithm takes a CBOR-LD payload `cborldBytes` as a byte sequence,
-and returns a JSON-LD document `jsonldDocument`.
+This algorithm takes a CBOR-LD payload |cborldBytes| as a byte sequence,
+and returns a JSON-LD document |jsonldDocument|.
         </p>
         <ol>
           <li>
-Set `state` to an empty map.
+Set |state| to an empty map.
           </li>
           <li>
-Set `result` to the result of passing `cborldBytes` to
+Set |result| to the result of passing |cborldBytes| to
 <a href="#get-registry-entry-id-algorithm"></a>.
           </li>
           <li>
-Set `state`.`registryEntryId` to `result`.`registryEntryId` and `suffix` to `result`.`suffix`.
+Set |state|`.registryEntryId` to |result|`.registryEntryId` and |suffix| to |result|`.suffix`.
           </li>
           <li>
-If the registry entry associated with `state`.`registryEntryId` uses semantic compression:
+If the registry entry associated with |state|`.registryEntryId` uses semantic compression:
           <ol>
             <li>
-Set `state.strategy` to "decompression".
+Set |state|`.strategy` to "decompression".
             </li>
             <li>
-For each entry <em>`type`: `map`</em> in the `typeTables` array in the CBOR-LD Registry Entry
-associated with `registryEntryId`, add that entry to `state`.`typeTable`, and set the value of `type`
-in `state`.`reverseTypeTable` to `inverseMap`, where `inverseMap` is `map` with the mapping inverted.
+For each entry <em>|type|: |map|</em> in the `typeTables` array in the CBOR-LD Registry Entry
+associated with |registryEntryId|, add that entry to |state|`.typeTable`, and set the value of |type|
+in |state|`.reverseTypeTable` to |inverseMap|, where |inverseMap| is |map| with the mapping inverted.
             </li>
             <li>
-Set `state` to the result of passing `state` to
+Set |state| to the result of passing |state| to
 <a href="#initialize-conversion-algorithm"></a>.
             </li>
             <li>
-Set `input` to the result of <a href="#parsing-cbor-into-the-internal-representation">parsing</a>
-`suffix` from CBOR bytes. If the result is not a map or an array, throw an error
+Set |input| to the result of <a href="#parsing-cbor-into-the-internal-representation">parsing</a>
+|suffix| from CBOR bytes. If the result is not a map or an array, throw an error
 `ERR_INVALID_PAYLOAD_STRUCTURE`.
             </li>
             <li>
-Set `jsonldDocument` to the result of passing `state` and `input` as `inputDocuments`
+Set |jsonldDocument| to the result of passing |state| and |input| as |inputDocuments|
 to <a href="#convert-document-algorithm"></a>.
             </li>
           </ol>
           </li>
           <li>
-Otherwise, set `jsonldDocument` to the result of <a href="#parsing-cbor-into-the-internal-representation">parsing</a>
-`suffix` from CBOR bytes to a map.
+Otherwise, set |jsonldDocument| to the result of <a href="#parsing-cbor-into-the-internal-representation">parsing</a>
+|suffix| from CBOR bytes to a map.
           </li>
           <li>
-Return `jsonldDocument`.
+Return |jsonldDocument|.
           </li>
         </ol>
       </section>
@@ -1037,233 +1037,233 @@ strategy converts from CBOR-LD to JSON-LD.
       <section>
         <h3>Initialize Conversion Algorithm</h3>
         <p>
-This algorithm takes and returns a map `state`.
+This algorithm takes and returns a map |state|.
         </p>
         <ol>
           <li>
-Set `state` to the result of passing `state` to
+Set |state| to the result of passing |state| to
 <a href="#initialize-context-loader-algorithm"></a>.
           </li>
           <li>
-Set `state.initialActiveContext` to the result of passing empty maps `termMap` and
-`previousActiveContext` to <a href="#initialize-active-context-algorithm"></a>.
+Set |state|`.initialActiveContext` to the result of passing empty maps |termMap| and
+|previousActiveContext| to <a href="#initialize-active-context-algorithm"></a>.
           </li>
           <li>
-Set `state.typesEncodedAsBytes` to an empty set.
+Set |state|`.typesEncodedAsBytes` to an empty set.
           </li>
           <li>
 Add "none", "http://www.w3.org/2001/XMLSchema#date", "http://www.w3.org/2001/XMLSchema#dateTime",
-and "url" to `state.typesEncodedAsBytes`.
+and "url" to |state|`.typesEncodedAsBytes`.
           </li>
           <li>
-Return `state`.
+Return |state|.
           </li>
         </ol>
       </section>
       <section>
         <h3>Convert Document Algorithm</h3>
         <p>
-This algorithm takes a map `state` and a map or array of
-maps `inputDocuments`, and returns a map or
-array of maps `outputMaps`, respectively.
+This algorithm takes a map |state| and a map or array of
+maps |inputDocuments|, and returns a map or
+array of maps |outputMaps|, respectively.
         </p>
         <ol>
           <li>
-If `inputDocuments` is  an array, set `inputs` to `inputDocuments`. Otherwise, set `inputs`
-to `[inputDocuments]`.
+If |inputDocuments| is  an array, set |inputs| to |inputDocuments|. Otherwise, set |inputs|
+to `[`|inputDocuments|`]`.
           </li>
           <li>
-Set `outputMaps` to an empty array.
+Set |outputMaps| to an empty array.
           </li>
           <li>
-For `input` in `inputs`:
+For |input| in |inputs|:
             <ol>
               <li>
-Set `output` to an empty map.
+Set |output| to an empty map.
               </li>
               <li>
-Set `result` to the result of passing `state`, `input`, `output`, and
-`state.initialActiveContext` as `activeContext` to
+Set |result| to the result of passing |state|, |input|, |output|, and
+|state|`.initialActiveContext` as |activeContext| to
 <a href="#general-conversion-algorithm"></a>.
               </li>
               <li>
-Add `result.output` to `outputMaps`.
+Add |result|`.output` to |outputMaps|.
               </li>
               <li>
-Set `state` to `result.state`.
+Set |state| to |result|`.state`.
               </li>
             </ol>
           </li>
           <li>
-If `inputDocuments` is an array, return `outputMaps`. Otherwise, return the
-first element of `outputMaps`.
+If |inputDocuments| is an array, return |outputMaps|. Otherwise, return the
+first element of |outputMaps|.
           </li>
         </ol>
       </section>
       <section>
         <h3>General Conversion Algorithm</h3>
         <p>
-This algorithm takes maps `input`, `output`, `state`, and `activeContext`
+This algorithm takes maps |input|, |output|, |state|, and |activeContext|
 as inputs, and returns a map containing maps `state` and `output`.
         </p>
         <ol>
           <li>
-If `state.strategy` is set to "compression":
+If |state|`.strategy` is set to "compression":
             <ol>
               <li>
-Set `contextConversionResult` to the result of
+Set |contextConversionResult| to the result of
 <a href="#convert-contexts-for-compression-algorithm"></a>, passing
-`state`, `activeContext`, `input`, and `output`.
+|state|, |activeContext|, |input|, and |output|.
               </li>
               <li>
-Set `activeContext` to `contextConversionResult.activeContext`, `output`
-to `contextConversionResult.output`, and `state` to `contextConversionResult.state`.
+Set |activeContext| to |contextConversionResult|`.activeContext`, |output|
+to |contextConversionResult|`.output`, and |state| to |contextConversionResult|`.state`.
               </li>
             </ol>
           </li>
           <li>
-Otherwise, set `activeContext` to
-`result.activeContext`, `output` to `result.output`, and `state` to `result.state` of `result` resulting from
-<a href="#convert-contexts-for-decompression-algorithm"></a>, passing `state`,
-`activeContext`, `input`, and `output`.
+Otherwise, set |activeContext| to
+|result|`.activeContext`, |output| to |result|`.output`, and |state| to |result|`.state` of |result| resulting from
+<a href="#convert-contexts-for-decompression-algorithm"></a>, passing |state|,
+|activeContext|, |input|, and |output|.
           </li>
           <li>
-If `state.strategy` is set to "compression", set
-`objectTypes` to the result of
-<a href="#get-object-types-for-compression-algorithm"></a>, passing `activeContext`, and `input`.
+If |state|`.strategy` is set to "compression", set
+|objectTypes| to the result of
+<a href="#get-object-types-for-compression-algorithm"></a>, passing |activeContext|, and |input|.
           </li>
           <li>
-Otherwise, set `objectTypes` to the result of
+Otherwise, set |objectTypes| to the result of
 <a href="#get-object-types-for-decompression-algorithm"></a>,
-passing `state`, `activeContext`, and `input`.
+passing |state|, |activeContext|, and |input|.
           </li>
           <li>
-Pass `state, `activeContext`, and `objectTypes` to
-<a href="#apply-type-scoped-contexts-algorithm"></a>, and, from the returned object `result`, 
-set `activeContext` to `result.activeContext` and `state` to `result.state`.
+Pass |state|, |activeContext|, and |objectTypes| to
+<a href="#apply-type-scoped-contexts-algorithm"></a>, and, from the returned object |result|, 
+set |activeContext| to |result|`.activeContext` and |state| to |result|`.state`.
           </li>
           <li>
-If `state.strategy` is set to "compression", set
-`termEntries` to the result of
-<a href="#get-input-entries-for-compression-algorithm"></a>, passing `state`,
-`input`, and `activeContext`.
+If |state|`.strategy` is set to "compression", set
+|termEntries| to the result of
+<a href="#get-input-entries-for-compression-algorithm"></a>, passing |state|,
+|input|, and |activeContext|.
           </li>
           <li>
 Otherwise, set
-`termEntries` to the result of
+|termEntries| to the result of
 <a href="#get-input-entries-for-decompression-algorithm"></a>,
-passing `state`, `input`, output, and `activeContext`.
+passing |state|, |input|, output, and |activeContext|.
           </li>
           <li>
-For `[termInfo, value]` in `termEntries`:
+For `[`|termInfo|`,` |value|`]` in |termEntries|:
             <ol>
               <li>
-Set `term` to `termInfo.term`.
+Set |term| to |termInfo|`.term`.
               </li>
               <li>
-Set `valueActiveContext` to the result of passing `activeContext` and `term` to
+Set |valueActiveContext| to the result of passing |activeContext| and |term| to
 <a href="#apply-property-scoped-contexts-algorithm"></a>.
               </li>
               <li>
-Set `plural` to the value of `termInfo.plural` and `termType` to the value of `@type`
-in `termInfo.def`.
+Set |plural| to the value of |termInfo|`.plural` and |termType| to the value of `@type`
+in |termInfo|`.def`.
               </li>
               <li>
-If `plural` is set to `true`, set `values` to the value of `value`. Otherwise, set `values` to
-an array containing the value of `value` as a single element.
+If |plural| is set to `true`, set |values| to the value of |value|. Otherwise, set |values| to
+an array containing the value of |value| as a single element.
               </li>
               <li>
-Set `outputs` to an empty array.
+Set |outputs| to an empty array.
               </li>
               <li>
-For `unconvertedValue` in `values`:
+For |unconvertedValue| in |values|:
                 <ol>
                   <li>
-Set `result` to the result of <a href="#convert-value-algorithm"></a>,
-passing `state`, `termType`, `unconvertedValue` as `value`, and `valueActiveContext`
-as `activeContext`.
+Set |result| to the result of <a href="#convert-value-algorithm"></a>,
+passing |state|, |termType|, |unconvertedValue| as |value|, and |valueActiveContext|
+as |activeContext|.
                   </li>
                   <li>
-Set `state` to `result.state` and add `result.output` to `outputs`.
+Set |state| to |result|`.state` and add |result|`.output` to |outputs|.
                   </li>
                 </ol>
               </li>
               <li>
-If `plural` is set to `true`, set `outputValues` to `outputs`. Otherwise, set `outputValues`
-to the first element of `outputs`.
+If |plural| is set to `true`, set |outputValues| to |outputs|. Otherwise, set |outputValues|
+to the first element of |outputs|.
               </li>
               <li>
-If `state.strategy` is set to "compression", set the value of `termInfo.termId` to map to
-`outputValues` in `output`. Otherwise, set the value of `termInfo.term` to map to `outputValues`
-in `output`.
+If |state|`.strategy` is set to "compression", set the value of |termInfo|`.termId` to map to
+|outputValues| in |output|. Otherwise, set the value of |termInfo|`.term` to map to |outputValues|
+in |output|.
               </li>
             </ol>
           </li>
           <li>
-Set `result` to be an empty map.
+Set |result| to be an empty map.
           </li>
           <li>
-Set `result.state` to `state` and `result.output` to `output`.
+Set |result|`.state` to |state| and |result|`.output` to |output|.
           </li>
           <li>
-Return `result`.
+Return |result|.
           </li>
         </ol>
       </section>
       <section>
         <h3>Convert Value Algorithm</h3>
         <p>
-This algorithm takes maps `state`, `activeContext`, `termInfo`, and values `value` and `termType`.
-It returns a `result` object containing maps `state` and `output`.
+This algorithm takes maps |state|, |activeContext|, |termInfo|, and values |value| and |termType|.
+It returns a |result| object containing maps `state` and `output`.
         </p>
         <ol>
           <li>
-If `value` is `null`, return `null`.
+If |value| is `null`, return `null`.
           </li>
           <li>
-If `state`.`strategy` is set to "compression", set `output` to the result of passing `state`, `termType`,
-`termInfo`, and `value` to <a href="#convert-value-for-compression-algorithm"></a>.
+If |state|`.strategy` is set to "compression", set |output| to the result of passing |state|, |termType|,
+|termInfo|, and |value| to <a href="#convert-value-for-compression-algorithm"></a>.
           </li>
           <li>
-Otherwise, set `output` to the result of passing `state`, `termType`,
-`termInfo`, and `value` to <a href="#convert-value-for-decompression-algorithm"></a>.
+Otherwise, set |output| to the result of passing |state|, |termType|,
+|termInfo|, and |value| to <a href="#convert-value-for-decompression-algorithm"></a>.
           </li>
           <li>
-If `output` is defined, return `result`, a map containing `state` and `output`.
+If |output| is defined, return |result|, a map containing `state` and `output`.
           </li>
           <li>
-If `value` is an array:
+If |value| is an array:
             <ol>
               <li>
-Set `outputs` to be an empty array.
+Set |outputs| to be an empty array.
               </li>
               <li>
-For `element` of `value`:
+For |element| of |value|:
                 <ol>
                   <li>
-Let `result` be the result of <a href="#convert-value-algorithm"></a>, passing `activeContext`, `state`,
-`termInfo`, `termType`, and `element` as `value`. Set `state` to `result`.`state` and add `result`.`output`
-to `outputs`.
+Let |result| be the result of <a href="#convert-value-algorithm"></a>, passing |activeContext|, |state|,
+|termInfo|, |termType|, and |element| as |value|. Set |state| to |result|`.state` and add |result|`.output`
+to |outputs|.
                   </li>
                 </ol>
               </li>
               <li>
-Set `result` to be an empty map. Set `result`.`state` to `state` and `result`.`output` to `outputs`.
+Set |result| to be an empty map. Set |result|`.state` to |state| and |result|`.output` to |outputs|.
               </li>
               <li>
-                Return `result`.
+                Return |result|.
               </li>
             </ol>
           </li>
           <li>
-Set `output` to an empty map.
+Set |output| to an empty map.
           </li>
           <li>
-Set `result` to the result of <a href="#general-conversion-algorithm"></a>, passing `state`,
-`activeContext`, `value` as `input`, and `output`.
+Set |result| to the result of <a href="#general-conversion-algorithm"></a>, passing |state|,
+|activeContext|, |value| as |input|, and |output|.
           </li>
           <li>
-Return `result`.
+Return |result|.
           </li>
         </ol>
       </section>
@@ -1277,178 +1277,178 @@ convert JSON-LD to CBOR-LD.
         <section>
           <h4>Convert Contexts for Compression Algorithm</h4>
           <p>
-This algorithm takes maps `state`, `activeContext`, `input`, and `output`,
-and returns a map `result` containing maps `output`, `state`, and `activeContext`.
+This algorithm takes maps |state|, |activeContext|, |input|, and |output|,
+and returns a map |result| containing maps `output`, `state`, and `activeContext`.
           </p>
           <ol>
             <li>
-Set `applyEmbeddedResult` to the result of <a href="#apply-embedded-contexts-algorithm"></a>,
-passing `state`, `activeContext`, and `input`.
+Set |applyEmbeddedResult| to the result of <a href="#apply-embedded-contexts-algorithm"></a>,
+passing |state|, |activeContext|, and |input|.
             </li>
             <li>
-Set `activeContext` to `applyEmbeddedResult.activeContext` and `state` to
-`applyEmbeddedResult.state`.
+Set |activeContext| to |applyEmbeddedResult|`.activeContext` and |state| to
+|applyEmbeddedResult|`.state`.
             </li>
             <li>
-If "@context" does not have an entry in `input`:
+If "@context" does not have an entry in |input|:
               <ol>
                 <li>
-Set `result` to an empty map.
+Set |result| to an empty map.
                 </li>
                 <li>
-Set `result.state` to `state` and `result.activeContext` to `activeContext`.
+Set |result|`.state` to |state| and |result|`.activeContext` to |activeContext|.
                 </li>
                 <li>
-Return `result`.
+Return |result|.
                 </li>
               </ol>
             </li>
             <li>
-Set `context` to the value of "@context" in `input`.
+Set |context| to the value of "@context" in |input|.
             </li>
             <li>
-Set `encodedContexts` to an empty array.
+Set |encodedContexts| to an empty array.
             </li>
             <li>
-If `context` is an array, set `isArray` to `true` and `contexts` to `context`.
-Otherwise, set `isArray` to `false` and `contexts` to `[context]`.
+If |context| is an array, set |isArray| to `true` and |contexts| to |context|.
+Otherwise, set |isArray| to `false` and |contexts| to `[`|context|`]`.
             </li>
             <li>
-For `contextValue` in `contexts`:
+For |contextValue| in |contexts|:
               <ol>
                 <li>
-Set `encodedData` to the result of <a href="#encode-context"></a>, passing
-`state.typeTable` and `contextValue`.
+Set |encodedData| to the result of <a href="#encode-context"></a>, passing
+|state|`.typeTable` and |contextValue|.
                 </li>
                 <li>
-If `encodedData` is defined, add `encodedData` to `encodedContexts`.
+If |encodedData| is defined, add |encodedData| to |encodedContexts|.
                 </li>
                 <li>
-Otherwise, add `contextValue` to `encodedContexts`.
+Otherwise, add |contextValue| to |encodedContexts|.
                 </li>
               </ol>
             </li>
             <li>
-If `isArray` is `true`, set `id` to the value of "@context" in `state.keywordsMap` plus 1
-and set the value of `id` in `output` to `encodedContexts`.
+If |isArray| is `true`, set |id| to the value of "@context" in |state|`.keywordsMap` plus 1
+and set the value of |id| in |output| to |encodedContexts|.
             </li>
             <li>
-Otherwise, set `id` to the value of "@context" in `state.keywordsMap` and set the value of
-`id` in `output` to the first element of `encodedContexts`.
+Otherwise, set |id| to the value of "@context" in |state|`.keywordsMap` and set the value of
+|id| in |output| to the first element of |encodedContexts|.
             </li>
             <li>
-Set `result.output` to `output`, `result.state` to `state`, and `result.activeContext`
-to `activeContext`.
+Set |result|`.output` to |output|, |result|`.state` to |state|, and |result|`.activeContext`
+to |activeContext|.
             </li>
             <li>
-Return `result`.
+Return |result|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Convert Value for Compression Algorithm</h4>
           <p>
-This algorithm takes maps `state` and `termInfo`, and values `valueToEncode` and `termType`,
-and returns a map `encoderData`.
+This algorithm takes maps |state| and |termInfo|, and values |valueToEncode| and |termType|,
+and returns a map |encoderData|.
           </p>
           <ol>
             <li>
-If `valueToEncode` is an object, return.
+If |valueToEncode| is an object, return.
             </li>
             <li>
-Otherwise, set `result` to the result of <a href="#encode-value"></a>, passing
-`state`, `termInfo`, `valueToToEncode`, and `termType`.
+Otherwise, set |result| to the result of <a href="#encode-value"></a>, passing
+|state|, |termInfo|, |valueToEncode|, and |termType|.
             </li>
             <li>
-Return `result`.
+Return |result|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Get Input Entries for Compression Algorithm</h4>
           <p>
-This algorithm takes maps `state`, `activeContext`, and `input`, and returns an array `entries`.
+This algorithm takes maps |state|, |activeContext|, and |input|, and returns an array |entries|.
           </p>
           <ol>
             <li>
-Initialize `entries` as an empty array.
+Initialize |entries| as an empty array.
             </li>
             <li>
-Set an array `keys` to the keys of `input`, sorted lexicographically.
+Set an array |keys| to the keys of |input|, sorted lexicographically.
             </li>
             <li>
-For `key` in `keys`:
+For |key| in |keys|:
               <ol>
                 <li>
-If `key` is "@context", continue.
+If |key| is "@context", continue.
                 </li>
                 <li>
-Set `value` to the value of `key` in `input`.
+Set |value| to the value of |key| in |input|.
                </li>
                 <li>
-If `value` is an array, set `plural` to `true`. Otherwise, set `plural` to `false`.
+If |value| is an array, set |plural| to `true`. Otherwise, set |plural| to `false`.
                 </li>
                 <li>
-If `key` does not have an entry in `state`.`termToId`, set `termId` to `key`.
+If |key| does not have an entry in |state|`.termToId`, set |termId| to |key|.
                 </li>
                 <li>
-Otherwise, if `plural` is `true`, set `termId` to the value of `key` in `state`.`termToId` plus 1.
+Otherwise, if |plural| is `true`, set |termId| to the value of |key| in |state|`.termToId` plus 1.
                 </li>
                 <li>
-Otherwise, set `termId` to the value of `key` in `state`.`termToId`.
+Otherwise, set |termId| to the value of |key| in |state|`.termToId`.
                 </li>
                 <li>
-If `activeContext`.`termMap` has an entry for `key`, set `definition` to the value of `key` in
-`activeContext`.`termMap`. Otherwise, set `definition` to an empty map.
+If |activeContext|`.termMap` has an entry for |key|, set |definition| to the value of |key| in
+|activeContext|`.termMap`. Otherwise, set |definition| to an empty map.
                 </li>
                 <li>
-Set `entryTerm` to be a new map.
+Set |entryTerm| to be a new map.
                 </li>
                 <li>
-Set the value of "term" in `entryTerm` to be the value of `key`. Set the value of "def" in `entryTerm` to be the value of `definition`. Add `termId`, and `plural`
-to `entryTerm`.
+Set the value of "term" in |entryTerm| to be the value of |key|. Set the value of "def" in |entryTerm| to be the value of |definition|. Add |termId|, and |plural|
+to |entryTerm|.
                 </li>
                 <li>
-Create an array `entry` with two elements, `entryTerm` and `value`.
+Create an array |entry| with two elements, |entryTerm| and |value|.
                 </li>
                 <li>
-Add `entry` to `entries`.
+Add |entry| to |entries|.
                 </li>
               </ol>
             </li>
             <li>
-Return `entries`.
+Return |entries|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Get Object Types for Compression Algorithm</h4>
           <p>
-This algorithm takes maps `activeContext` and `input`, and returns a set
-`objectTypes`.
+This algorithm takes maps |activeContext| and |input|, and returns a set
+|objectTypes|.
           </p>
           <ol>
             <li>
-Set `objectTypes` to be an empty set.
+Set |objectTypes| to be an empty set.
             </li>
             <li>
-For `term` in `activeContext`.`typeTerms`:
+For |term| in |activeContext|`.typeTerms`:
               <ol>
                 <li>
-If `term` has an entry in `input`:
+If |term| has an entry in |input|:
                   <ol>
                     <li>
-Set `types` to the value of `term` in `input`.
+Set |types| to the value of |term| in |input|.
                     </li>
                     <li>
-Add each value in `types` to `objectTypes`.
+Add each value in |types| to |objectTypes|.
                     </li>
                   </ol>
                 </li>
               </ol>
             </li>
             <li>
-Return `objectTypes`.
+Return |objectTypes|.
             </li>
           </ol>
         </section>
@@ -1463,206 +1463,206 @@ convert CBOR-LD to JSON-LD.
         <section>
           <h4>Convert Contexts for Decompression Algorithm</h4>
           <p>
-This algorithm takes maps `state`, `activeContext`, `input`, and `output`, and returns a map
-`result` containing maps `output`, `state`, and `activeContext`.
+This algorithm takes maps |state|, |activeContext|, |input|, and |output|, and returns a map
+|result| containing maps `output`, `state`, and `activeContext`.
           </p>
           <ol>
             <li>
-Set `decoderData` to the result of <a href="#create-context-decoder"></a>, passing `state`.`reverseTypeTable`.
+Set |decoderData| to the result of <a href="#create-context-decoder"></a>, passing |state|`.reverseTypeTable`.
             </li>
             <li>
-Set `contextTermId` to the value of "@context" in `state`.`keywordsMap`.
+Set |contextTermId| to the value of "@context" in |state|`.keywordsMap`.
             </li>
             <li>
-If `contextTermId` has an entry in `input`, set the value of
-"@context" in `output` to the result of <a href="#decode-context"></a>, passing `decoderData` and
-the value of `contextTermId` in `input` as `value`.
+If |contextTermId| has an entry in |input|, set the value of
+"@context" in |output| to the result of <a href="#decode-context"></a>, passing |decoderData| and
+the value of |contextTermId| in |input| as |value|.
             </li>
             <li>
-Set `contextTermIdPlural` to the value of `contextTermId` plus 1.
+Set |contextTermIdPlural| to the value of |contextTermId| plus 1.
             </li>
             <li>
-If `contextTermIdPlural` has an entry in `input`:
+If |contextTermIdPlural| has an entry in |input|:
               <ol>
                 <li>
-If `contextTermId` also had an entry in `input` during the previous check, throw an
+If |contextTermId| also had an entry in |input| during the previous check, throw an
 `ERR_INVALID_ENCODED_CONTEXT` error.
                 </li>
                 <li>
-Set `encodedContexts` to be the value of `contextTermIdPlural` in `input`. If `encodedContexts` is
+Set |encodedContexts| to be the value of |contextTermIdPlural| in |input|. If |encodedContexts| is
 not an array, throw an `ERR_INVALID_ENCODED_CONTEXT` error.
                 </li>
                 <li>
-Set `contexts` to be an empty array.
+Set |contexts| to be an empty array.
                 </li>
                 <li>
-For each `valueToDecode` in `encodedContexts`, add the result of passing `decoderData` and `valueToDecode`
-as `value` to <a href="#decode-context"></a> to `contexts`.
+For each |valueToDecode| in |encodedContexts|, add the result of passing |decoderData| and |valueToDecode|
+as |value| to <a href="#decode-context"></a> to |contexts|.
                 </li>
                 <li>
-Set the value of "@context" in `output` to `contexts`.
+Set the value of "@context" in |output| to |contexts|.
                 </li>
               </ol>
             </li>
             <li>
-Set `embeddedContextResult` to the result of <a href="#apply-embedded-contexts-algorithm"></a>, passing
-`activeContext`, `output` as `input`, and `state`.
+Set |embeddedContextResult| to the result of <a href="#apply-embedded-contexts-algorithm"></a>, passing
+|activeContext|, |output| as |input|, and |state|.
             </li>
             <li>
-Set `result` to `embeddedContextResult` and `result.output` to `output`. Return `result`.
+Set |result| to |embeddedContextResult| and |result|`.output` to |output|. Return |result|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Convert Value for Decompression Algorithm</h4>
           <p>
-This algorithm takes maps `state` and `termInfo`, and values `termType` and `valueToDecode`, and returns a value
-`decodedValue`.
+This algorithm takes maps |state| and |termInfo|, and values |termType| and |valueToDecode|, and returns a value
+|decodedValue|.
           </p>
           <ol>
             <li>
-If `value` is a map, return.
+If |value| is a map, return.
             </li>
             <li>
-Set `decoderData` to the result of <a href="#create-value-decoder"></a>, passing `valueToDecode`,
-`state`, `termInfo`, and `termType`.
+Set |decoderData| to the result of <a href="#create-value-decoder"></a>, passing |valueToDecode|,
+|state|, |termInfo|, and |termType|.
             </li>
             <li>
-Set `decodedValue` to the result of <a href="#decode-value"></a>, passing `decoderData`.
+Set |decodedValue| to the result of <a href="#decode-value"></a>, passing |decoderData|.
             </li>
             <li>
-Return `decodedValue`.
+Return |decodedValue|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Get Input Entries for Decompression Algorithm</h4>
           <p>
-This algorithm takes maps `state`, `activeContext`, and `input`, and returns an array
-`entries`.
+This algorithm takes maps |state|, |activeContext|, and |input|, and returns an array
+|entries|.
           </p>
           <ol>
             <li>
-Initialize `entries` to an empty array.
+Initialize |entries| to an empty array.
             </li>
             <li>
-For key-value pair `key` and `value` in `input`:
+For key-value pair |key| and |value| in |input|:
               <ol>
                 <li>
-If `key` is the value of "@context" in `state`.`keywordsMap` or that value plus 1, continue.
+If |key| is the value of "@context" in |state|`.keywordsMap` or that value plus 1, continue.
                 </li>
                 <li>
-Otherwise, if `key` is a string, set `plural` to false and `term` to `key`.
+Otherwise, if |key| is a string, set |plural| to false and |term| to |key|.
                 </li>
                 <li>
 Otherwise:
                   <ol>
                     <li>
-If `key` is odd, set `plural` to true. Otherwise, set `plural` to false.
+If |key| is odd, set |plural| to true. Otherwise, set |plural| to false.
                     </li>
                     <li>
-If `plural` is `true`, set `term` to the value of `key` minus 1 in `state`.`idToTerm`.
+If |plural| is `true`, set |term| to the value of |key| minus 1 in |state|`.idToTerm`.
 If that value does not have an entry, throw an error `ERR_UNKNOWN_CBORLD_TERM_ID`.
                     </li>
                     <li>
-Otherwise, set `term` to the value of `key` in `state`.`idToTerm`. If that value does not have
+Otherwise, set |term| to the value of |key| in |state|`.idToTerm`. If that value does not have
 an entry, throw an error `ERR_UNKNOWN_CBORLD_TERM_ID`.
                     </li>
                   </ol>
                 </li>
                 <li>
-Set `definition` to the value of `term` in `activeContext`.`termMap`.
+Set |definition| to the value of |term| in |activeContext|`.termMap`.
                 </li>
                 <li>
-Set `entryTerm` to be a new map.
+Set |entryTerm| to be a new map.
                 </li>
                 <li>
-Set the value of "termId" in `entryTerm` to be the value of `key`. Set the value of "def" in `entryTerm` to be the value of `definition`. Add `term`, and `plural`
-to `entryTerm`.
+Set the value of "termId" in |entryTerm| to be the value of |key|. Set the value of "def" in |entryTerm| to be the value of |definition|. Add |term|, and |plural|
+to |entryTerm|.
                 </li>
                 <li>
-Create an array `entry` with two elements, `entryTerm` and `value`.
+Create an array |entry| with two elements, |entryTerm| and |value|.
                 </li>
                 <li>
-Add `entry` to `entries`.
+Add |entry| to |entries|.
                 </li>
               </ol>
             </li>
             <li>
-Sort `entries` by the value of `term` in each element of `entries`.
+Sort |entries| by the value of |term| in each element of |entries|.
             </li>
             <li>
-Return `entries`.
+Return |entries|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Get Object Types for Decompression Algorithm</h4>
           <p>
-This algorithm takes maps `state`, `activeContext`, `input` as inputs, and
-returns a set `objectTypes`.
+This algorithm takes maps |state|, |activeContext|, |input| as inputs, and
+returns a set |objectTypes|.
           </p>
           <ol>
             <li>
-Set `objectTypes` to be an empty set.
+Set |objectTypes| to be an empty set.
             </li>
             <li>
-For `term` in `activeContext`.`typeTerms`:
+For |term| in |activeContext|`.typeTerms`:
               <ol>
                 <li>
-If `term` does not have an entry in `state`.`termToId`, set `termId` to `term`.
+If |term| does not have an entry in |state|`.termToId`, set |termId| to |term|.
                 </li>
                 <li>
-Otherwise, set `termId` to the value of `term` in `state`.`termToId`.
+Otherwise, set |termId| to the value of |term| in |state|`.termToId`.
                 </li>
                 <li>
-If `termId` is present in `input`, set `value` to the value of `termId` in `input`, and set `plural` to false.
+If |termId| is present in |input|, set |value| to the value of |termId| in |input|, and set |plural| to false.
                 </li>
                 <li>
-Otherwise, if `termId` is a number and `termId` plus 1 is  present in `input`, set `value` to the value of `termId` plus 1 in `input`, and set `plural` to `true`.
+Otherwise, if |termId| is a number and |termId| plus 1 is  present in |input|, set |value| to the value of |termId| plus 1 in |input|, and set |plural| to `true`.
                 </li>
                 <li>
-Otherwise, continue with the next iteration on `term`.
-                </li>
-                <li>
-<i>This step intentionally left blank.</i>
+Otherwise, continue with the next iteration on |term|.
                 </li>
                 <li>
 <i>This step intentionally left blank.</i>
                 </li>
+                <li>
+<i>This step intentionally left blank.</i>
+                </li>
                 </li>
                 <li>
-Set `definition` to the value of `term` in `activeContext`.`termMap`.
+Set |definition| to the value of |term| in |activeContext|`.termMap`.
                 </li>
                 <li>
-Set `termInfo` to be a new map.
+Set |termInfo| to be a new map.
                 </li>
                 <li>
-Set the value of "def" in `entryTerm` to be the value of `definition`. Add `term`, `termId`, and `plural` to `termInfo`.
+Set the value of "def" in |entryTerm| to be the value of |definition|. Add |term|, |termId|, and |plural| to |termInfo|.
                 </li>
                 <li>
-If `value` is not an array, set `values` to be an array containing as a single element `value`.
-Otherwise, set `values` to the value of `value`.
+If |value| is not an array, set |values| to be an array containing as a single element |value|.
+Otherwise, set |values| to the value of |value|.
                 </li>
                 <li>
-For each `value` in `values`:
+For each |value| in |values|:
                   <ol>
                     <li>
-Set `decoderData` to the result of <a href="#create-value-decoder"></a>, passing `value`,
-`termInfo`, `state`, and "@vocab" as `termType`.
+Set |decoderData| to the result of <a href="#create-value-decoder"></a>, passing |value|,
+|termInfo|, |state|, and "@vocab" as |termType|.
                     </li>
                     <li>
-If `decoderData` exists, add the result of <a href="#decode-value"></a>, passing `decoderData`, to `objectTypes.
+If |decoderData| exists, add the result of <a href="#decode-value"></a>, passing |decoderData|, to |objectTypes|.
                     </li>
                     <li>
-Otherwise, add `value` to `objectTypes`.
+Otherwise, add |value| to |objectTypes|.
                     </li>
                   </ol>
                 </li>
               </ol>
             </li>
             <li>
-Return `objectTypes`.
+Return |objectTypes|.
             </li>
           </ol>
         </section>
@@ -1686,296 +1686,296 @@ when converting to and from CBOR-LD.
         <section>
           <h3>Initialize Active Context Algorithm</h3>
           <p>
-This algorithm takes maps `previousActiveContext` and `termMap`,
-and returns a map `activeContext`. It updates the active context
+This algorithm takes maps |previousActiveContext| and |termMap|,
+and returns a map |activeContext|. It updates the active context
 in use and finds all aliases for `'@type'`.
           </p>
           <ol>
             <li>
-Set `activeContext` to a new map.
+Set |activeContext| to a new map.
             </li>
             <li>
-Set `activeContext.previousActiveContext` to `previousActiveContext`.
+Set |activeContext|`.previousActiveContext` to |previousActiveContext|.
             </li>
             <li>
-Set `activeContext.termMap` to `termMap`.
+Set |activeContext|`.termMap` to |termMap|.
             </li>
             <li>
-Set `activeContext.typeTerms` to the array `['@type']`.
+Set |activeContext|`.typeTerms` to the array `['@type']`.
             </li>
             <li>
-For `[term, def]` in `termMap`:
+For `[`|term|`,` |def|`]` in |termMap|:
               <ol>
                 <li>
-If the value of "@id" in `def` is "@type", add `term` to `activeContext.typeTerms`.
+If the value of "@id" in |def| is "@type", add |term| to |activeContext|`.typeTerms`.
                 </li>
               </ol>
             </li>
             <li>
-Return `activeContext`.
+Return |activeContext|.
             </li>
           </ol>
         </section>
         <section>
           <h3>Apply Embedded Contexts Algorithm</h3>
             <p>
-This algorithm takes maps `state`, `activeContext`, and `input` as inputs, and
-returns a map `result` containing maps `state` and `activeContext`.
+This algorithm takes maps |state|, |activeContext|, and |input| as inputs, and
+returns a map |result| containing maps `state` and `activeContext`.
             </p>
             <ol>
               <li>
-Set `termMapUpdateResult` to the result of passing `state`, `activeContext.termMap` as
-`activeTermMap`, and the value of '@context' in `input` as `contexts` to
+Set |termMapUpdateResult| to the result of passing |state|, |activeContext|`.termMap` as
+|activeTermMap|, and the value of '@context' in |input| as |contexts| to
 <a href="#update-term-map-algorithm"></a>.
               </li>
               <li>
-Set `state` to `termMapUpdateResult.state`.
+Set |state| to |termMapUpdateResult|`.state`.
               </li>
               <li>
-Set `termMap` to `termMapUpdateResult.activeTermMap`.
+Set |termMap| to |termMapUpdateResult|`.activeTermMap`.
               </li>
               <li>
-Set `newActiveContext` to the result of <a href="#initialize-active-context-algorithm"></a>,
-passing `termMap` and `activeContext` as `previousActiveContext`.
+Set |newActiveContext| to the result of <a href="#initialize-active-context-algorithm"></a>,
+passing |termMap| and |activeContext| as |previousActiveContext|.
               </li>
               <li>
-Set `result` to be a new map, and set `result.activeContext` to `newActiveContext` and
-`result.state` to `state`.
+Set |result| to be a new map, and set |result|`.activeContext` to |newActiveContext| and
+|result|`.state` to |state|.
               </li>
               <li>
-Return `result`.
+Return |result|.
               </li>
             </ol>
         </section>
         <section>
           <h3>Apply Property Scoped Contexts Algorithm</h3>
           <p>
-This algorithm takes maps `state`, `activeContext`, and a string `term` as inputs and
-returns a map `result` containing maps `state` and `activeContext`.
+This algorithm takes maps |state|, |activeContext|, and a string |term| as inputs and
+returns a map |result| containing maps `state` and `activeContext`.
           </p>
           <ol>
             <li>
-Set `revertedTermMap` to the result of <a href="#revert-term-map-algorithm"></a>,
-passing `activeContext`.
+Set |revertedTermMap| to the result of <a href="#revert-term-map-algorithm"></a>,
+passing |activeContext|.
             </li>
             <li>
-Set `termDef` to the value of `term` in `activeContext.termMap`. Set `contexts` to the value of
-"@context" in `termDef`.
+Set |termDef| to the value of |term| in |activeContext|`.termMap`. Set |contexts| to the value of
+"@context" in |termDef|.
             </li>
             <li>
-Set `termMapUpdateResult` to the result of passing `state`, `revertedTermMap` as
-`activeTermMap`, `true` as `propertyScope`, and `contexts` to
+Set |termMapUpdateResult| to the result of passing |state|, |revertedTermMap| as
+|activeTermMap|, `true` as |propertyScope|, and |contexts| to
 <a href="#update-term-map-algorithm"></a>.
             </li>
             <li>
-Set `state` to `termMapUpdateResult.state`.
+Set |state| to |termMapUpdateResult|`.state`.
             </li>
             <li>
-Set `termMap` to `termMapUpdateResult.activeTermMap`.
+Set |termMap| to |termMapUpdateResult|`.activeTermMap`.
             </li>
             <li>
-Set `newActiveContext` to the result of <a href="#initialize-active-context-algorithm"></a>,
-passing `termMap` and `activeContext` as `previousActiveContext`.
+Set |newActiveContext| to the result of <a href="#initialize-active-context-algorithm"></a>,
+passing |termMap| and |activeContext| as |previousActiveContext|.
             </li>
             <li>
-Set `result` to be a new map, and set `result.activeContext` to `newActiveContext` and
-`result.state` to `state`.
+Set |result| to be a new map, and set |result|`.activeContext` to |newActiveContext| and
+|result|`.state` to |state|.
             </li>
             <li>
-Return `result`.
+Return |result|.
             </li>
           </ol>
         </section>
         <section>
           <h3>Apply Type-Scoped Contexts Algorithm</h3>
           <p>
-This algorithm takes maps `state`, `activeContext` ,and a set `objectTypes` as inputs, and
-returns a map `result` containing maps `state` and `activeContext`.
+This algorithm takes maps |state|, |activeContext| ,and a set |objectTypes| as inputs, and
+returns a map |result| containing maps `state` and `activeContext`.
           </p>
           <ol>
             <li>
-Set `objectTypesSorted` to an empty array.
+Set |objectTypesSorted| to an empty array.
             </li>
             <li>
-Lexicographically sort the elements of `objectTypes` and add the elements to
-`objectTypesSorted` in order.
+Lexicographically sort the elements of |objectTypes| and add the elements to
+|objectTypesSorted| in order.
             </li>
             <li>
-Set `newTermMap` to `activeContext.termMap`.
+Set |newTermMap| to |activeContext|`.termMap`.
             </li>
             <li>
-For `type` in `objectTypesSorted`:
+For |type| in |objectTypesSorted|:
               <ol>
                 <li>
-Set `typeDef` to the value of `type` in `newTermMap`. Set `contexts` to the value of
-"@context" in `typeDef`.
+Set |typeDef| to the value of |type| in |newTermMap|. Set |contexts| to the value of
+"@context" in |typeDef|.
                 </li>
                 <li>
-Set `termMapUpdateResult` to the result of passing `state`, `newTermMap` as
-`activeTermMap`, `contexts`, and `true` as `typeScope` to
+Set |termMapUpdateResult| to the result of passing |state|, |newTermMap| as
+|activeTermMap|, |contexts|, and `true` as |typeScope| to
 <a href="#update-term-map-algorithm"></a>.
                 </li>
                 <li>
-Set `state` to `termMapUpdateResult.state` and `newTermMap` to
-`termMapUpdateResult.activeTermMap`.
+Set |state| to |termMapUpdateResult|`.state` and |newTermMap| to
+|termMapUpdateResult|`.activeTermMap`.
                 </li>
               </ol>
             </li>
             <li>
-Set `newActiveContext` to the result of <a href="#initialize-active-context-algorithm"></a>,
-passing `newTermMap` as `termMap` and `activeContext` as `previousActiveContext`.
+Set |newActiveContext| to the result of <a href="#initialize-active-context-algorithm"></a>,
+passing |newTermMap| as |termMap| and |activeContext| as |previousActiveContext|.
             </li>
             <li>
-Set `result` to be a new map, and set `result.activeContext` to `newActiveContext` and
-`result.state` to `state`.
+Set |result| to be a new map, and set |result|`.activeContext` to |newActiveContext| and
+|result|`.state` to |state|.
               </li>
               <li>
-Return `result`.
+Return |result|.
               </li>
           </ol>
         </section>
         <section>
           <h3>Update Term Map Algorithm</h3>
           <p>
-This algorithm takes maps `state`, `activeTermMap`, and value `contexts` as well as booleans `typeScope`
-and `propertyScope`, both of which default to `false` if not provided, as inputs. It returns maps `state`
-and `activeTermMap`.
+This algorithm takes maps |state|, |activeTermMap|, and value |contexts| as well as booleans |typeScope|
+and |propertyScope|, both of which default to `false` if not provided, as inputs. It returns maps |state|
+and |activeTermMap|.
           </p>
           <ol>
             <li>
-If `contexts` is not an array, set `contexts` to be an array with the previous value of `contexts`
+If |contexts| is not an array, set |contexts| to be an array with the previous value of |contexts|
 as its sole element.
             </li>
             <li>
-Set `allowProtectedOverride` to the value of `propertyScope`.
+Set |allowProtectedOverride| to the value of |propertyScope|.
             </li>
             <li>
-Set `propagateDefault` to the negation of the value of `typeScope`.
+Set |propagateDefault| to the negation of the value of |typeScope|.
             </li>
             <li>
-For `contextIdentifier` in `contexts`:
+For |contextIdentifier| in |contexts|:
               <ol>
                 <li>
-Set `loadResult` to the result of <a href="#load-context-algorithm"></a>, passing `state` and
-`contextIdentifier`.
+Set |loadResult| to the result of <a href="#load-context-algorithm"></a>, passing |state| and
+|contextIdentifier|.
                 </li>
                 <li>
-Set `entry` to `loadResult`.`entry`, `context` to `entry`.`context`, and `state` to `loadResult`.`state`.
+Set |entry| to |loadResult|`.entry`, |context| to |entry|`.context`, and |state| to |loadResult|`.state`.
                 </li>
                 <li>
-If `@propagate` appears in `context`, set `propagate` to the value of `@propagate` in `context`.
-Otherwise, set `propagate` to the value of `propagateDefault`.
+If `@propagate` appears in |context|, set |propagate| to the value of `@propagate` in |context|.
+Otherwise, set |propagate| to the value of |propagateDefault|.
                 </li>
                 <li>
-Set `newTermMap` to be an empty map. For [`key`, `value`] in `entry`.`termMap`:
+Set |newTermMap| to be an empty map. For [|key|, |value|] in |entry|`.termMap`:
                   <ol>
                     <li>
-Shallow copy the contents of `value` into a new map `newValue` and add `propagate`
-to `newValue`.
+Shallow copy the contents of |value| into a new map |newValue| and add |propagate|
+to |newValue|.
                     </li>
                     <li>
-Set the value of `key` in `newTermMap` to `newValue`.
+Set the value of |key| in |newTermMap| to |newValue|.
                     </li>
                   </ol>
                 </li>
                 <li>
-For [`term`, `activeDef`] in `activeTermMap`:
+For [|term|, |activeDef|] in |activeTermMap|:
                   <ol>
                     <li>
-Let `def` be the value of `term` in `newTermMap`.
+Let |def| be the value of |term| in |newTermMap|.
                     </li>
                     <li>
-If `def` is defined:
+If |def| is defined:
                       <ol>
                         <li>
-If the value of `protected` in `activeDef` is `true`:
+If the value of `protected` in |activeDef| is `true`:
                           <ol>
                             <li>
-If `allowProtectedOverride` is set to `false` and `def` is not identical to `activeDef`,
+If |allowProtectedOverride| is set to `false` and |def| is not identical to |activeDef|,
 throw an error `ERR_PROTECTED_TERM_REDEFINITION`.
                             </li>
                             <li>
-Otherwise, set the value of `term` in `newTermMap` to a map containing the values from `activeDef`
-and `propagate` set to the value of `def`.`propagate`.
+Otherwise, set the value of |term| in |newTermMap| to a map containing the values from |activeDef|
+and |propagate| set to the value of |def|`.propagate`.
                             </li>
                           </ol>
                         </li>
                       </ol>
                     </li>
                     <li>
-Otherwise, if `term` appears in `context`, set the value of `term` in `newTermMap` to
-a map containing all values from `activeDef`.
+Otherwise, if |term| appears in |context|, set the value of |term| in |newTermMap| to
+a map containing all values from |activeDef|.
                     </li>
                   </ol>
                 </li>
                 <li>
-Set the value of `activeTermMap` to the value of `newTermMap`.
+Set the value of |activeTermMap| to the value of |newTermMap|.
                 </li>
               </ol>
             </li>
             <li>
-Set `result` to be an empty map.
+Set |result| to be an empty map.
             </li>
             <li>
-Set `result`.`state` to `state` and `result`.`activeTermMap` to `activeTermMap`.
+Set |result|`.state` to |state| and |result|`.activeTermMap` to |activeTermMap|.
             </li>
             <li>
-Return `result`.
+Return |result|.
             </li>
           </ol>
         </section>
         <section>
           <h3>Revert Term Map Algorithm</h3>
           <p>
-This algorithm takes as input a map `activeContext`, and returns a map
-`newTermMap`.
+This algorithm takes as input a map |activeContext|, and returns a map
+|newTermMap|.
           </p>
           <ol>
             <li>
-Set `newTermMap` to an empty map.
+Set |newTermMap| to an empty map.
             </li>
             <li>
-Set `nonPropagatingTerms` to an empty array.
+Set |nonPropagatingTerms| to an empty array.
             </li>
             <li>
-For `[term, def]` in `activeContext`:
+For `[`|term|`,` |def|`]` in |activeContext|:
               <ol>
                 <li>
-If `def.propagate` is set to `false`, add `term` to `nonPropagatingTerms`
+If |def|`.propagate` is set to `false`, add |term| to |nonPropagatingTerms|
 and proceed to the next iteration of this loop.
                 </li>
                 <li>
-Otherwise, set the value of `term` in `newTermMap` to `def`.
+Otherwise, set the value of |term| in |newTermMap| to |def|.
                 </li>
               </ol>
             </li>
             <li>
-For `term` in `nonPropagatingTerms`:
+For |term| in |nonPropagatingTerms|:
               <ol>
                 <li>
-Set `currentContext` to `activeContext.previousActiveContext`.
+Set |currentContext| to |activeContext|`.previousActiveContext`.
                 </li>
                 <li>
-Set `def` to the value of `term` in `currentContext.termMap`.
+Set |def| to the value of |term| in |currentContext|`.termMap`.
                 </li>
                 <li>
-While `def` is defined and `def.propagate` is set to `false`:
+While |def| is defined and |def|`.propagate` is set to `false`:
                   <ol>
                     <li>
-Set `currentContext` to `activeContext.previousActiveContext`.
+Set |currentContext| to |activeContext|`.previousActiveContext`.
                     </li>
                     <li>
-Set `def` to the value of `term` in `currentContext.termMap`.
+Set |def| to the value of |term| in |currentContext|`.termMap`.
                     </li>
                   </ol>
                 </li>
                 <li>
-If `def` is defined, set the value of `term` in `newTermMap` to `def`.
+If |def| is defined, set the value of |term| in |newTermMap| to |def|.
                 </li>
               </ol>
             </li>
             <li>
-Return `newTermMap`.
+Return |newTermMap|.
             </li>
           </ol>
         </section>
@@ -1990,17 +1990,17 @@ terms and integers that are used as the core CBOR-LD compression technique.
       <section>
         <h3>Initialize Context Loader Algorithm</h3>
         <p>
-This algorithm takes and returns a map `state`.
+This algorithm takes and returns a map |state|.
         </p>
         <ol>
           <li>
-Set `state.contextMap` to a new map.
+Set |state|`.contextMap` to a new map.
           </li>
           <li>
-Set `state.nextTermId` to 100.
+Set |state|`.nextTermId` to 100.
           </li>
           <li>
-Set `state.keywordsMap` to the following map of JSON-LD keywords to their associated
+Set |state|`.keywordsMap` to the following map of JSON-LD keywords to their associated
 integer values:
             <pre class="nohighlight">
 {
@@ -2036,182 +2036,182 @@ integer values:
             </pre>
           </li>
           <li>
-Add each entry in `state.keywordsMap` to `state.termToId`.
+Add each entry in |state|`.keywordsMap` to |state|`.termToId`.
           </li>
           <li>
-If `state.strategy` is set to "decompression", set `state.idToTerm` to the reverse map
-of `state.termToId` (i.e., a map from integers to JSON-LD keywords).
+If |state|`.strategy` is set to "decompression", set |state|`.idToTerm` to the reverse map
+of |state|`.termToId` (i.e., a map from integers to JSON-LD keywords).
           </li>
           <li>
-Return `state`.
+Return |state|.
           </li>
         </ol>
       </section>
       <section>
         <h3>Load Context Algorithm</h3>
         <p>
-This algorithm takes a map `state` and a context map or URL `contextIdentifier`, and returns
-`result`, a map containing maps `state` and `entry`.
+This algorithm takes a map |state| and a context map or URL |contextIdentifier|, and returns
+|result|, a map containing maps `state` and `entry`.
         </p>
         <ol>
           <li>
-If `state.contextMap` has an entry for `contextIdentifier`:
+If |state|`.contextMap` has an entry for |contextIdentifier|:
             <ol>
               <li>
-Initialize `result` to an empty map.
+Initialize |result| to an empty map.
               </li>
               <li>
-Set `result.state` to `state`.
+Set |result|`.state` to |state|.
               </li>
               <li>
-Set `result.entry` to the value of `contextIdentifier` in `state.contextMap`.
+Set |result|`.entry` to the value of |contextIdentifier| in |state|`.contextMap`.
               </li>
               <li>
-Return `result`.
+Return |result|.
               </li>
             </ol>
           </li>
           <li>
-If `context` is a string:
+If |context| is a string:
             <ol>
               <li>
-Fetch the associated context object and set `context` to the value
+Fetch the associated context object and set |context| to the value
 of "@context" in that object.
               </li>
               <li>
-Set `contextUrl` to the value of `contextIdentifier`.
+Set |contextUrl| to the value of |contextIdentifier|.
               </li>
             </ol>
           </li>
           <li>
-Otherwise, set `context` to `contextIdentifier`.
+Otherwise, set |context| to |contextIdentifier|.
           </li>
           <li>
-Set `result` to the result of <a href="#add-context-algorithm"></a>, passing
-`state`, `context`, and `contextUrl` if set.
+Set |result| to the result of <a href="#add-context-algorithm"></a>, passing
+|state|, |context|, and |contextUrl| if set.
           </li>
           <li>
-Return `result`.
+Return |result|.
           </li>
         </ol>
       </section>
       <section>
         <h3>Add Context Algorithm</h3>
         <p>
-This algorithm takes a map `state`, a context object `context`, and a context URL `contextUrl`,
-and returns `result`, a map containing maps `state` and `entry`.
+This algorithm takes a map |state|, a context object |context|, and a context URL |contextUrl|,
+and returns |result|, a map containing maps `state` and `entry`.
         </p>
         <ol>
           <li>
-If `context` has an entry "@import":
+If |context| has an entry "@import":
             <ol>
               <li>
-Set `importUrl` to the value of "@import" in `context.
+Set |importUrl| to the value of "@import" in |context|.
               </li>
               <li>
-If `state.contextMap` does not have an entry for `importUrl`:
+If |state|`.contextMap` does not have an entry for |importUrl|:
                 <ol>
                   <li>
-Fetch the context object associated with `importUrl` and set `importContext` to the value of
+Fetch the context object associated with |importUrl| and set |importContext| to the value of
 "@context" in that object.
                   </li>
                   <li>
-Set `importedContextAdditionResult` to the result of <a href="#add-context-algorithm"></a>,
-passing `state`, `importContext` as `context`, and `importUrl` as `contextUrl`.
+Set |importedContextAdditionResult| to the result of <a href="#add-context-algorithm"></a>,
+passing |state|, |importContext| as |context|, and |importUrl| as |contextUrl|.
                   </li>
                   <li>
-Set `state` to `importedContextAdditionResult.state` and `importEntry` to
-`importedContextAdditionResult.entry`.
+Set |state| to |importedContextAdditionResult|`.state` and |importEntry| to
+|importedContextAdditionResult|`.entry`.
                   </li>
                 </ol>
               </li>
               <li>
-Otherwise, set `importEntry` to the value of `importUrl` in `state.contextMap`.
+Otherwise, set |importEntry| to the value of |importUrl| in |state|`.contextMap`.
               </li>
               <li>
-Set `context` to a map containing all entries from `context` as well as `importEntry.context`.
+Set |context| to a map containing all entries from |context| as well as |importEntry|`.context`.
               </li>
             </ol>
           </li>
           <li>
-Set `termMap` to an empty map.
+Set |termMap| to an empty map.
           </li>
           <li>
-Set `entry` to be an object containing `context` and `termMap`.
+Set |entry| to be an object containing |context| and |termMap|.
           </li>
           <li>
-Set `sortedTerms` to the result of sorting the keys in `context` in lexicographic order.
+Set |sortedTerms| to the result of sorting the keys in |context| in lexicographic order.
           </li>
           <li>
-Set `isProtected` to `true` if "@protected" has an entry in `context` and `false` otherwise.
+Set |isProtected| to `true` if "@protected" has an entry in |context| and `false` otherwise.
           </li>
           <li>
-For `term` in `sortedTerms`:
+For |term| in |sortedTerms|:
             <ol>
               <li>
-If `term` has an entry in `state.keywordsMap`, proceed to the next iteration of this loop.
+If |term| has an entry in |state|`.keywordsMap`, proceed to the next iteration of this loop.
               </li>
               <li>
-Set `definition` to the value of `term` in `context`.
+Set |definition| to the value of |term| in |context|.
               </li>
               <li>
-If `definition` is `null`, proceed to the next iteration of this loop.
+If |definition| is `null`, proceed to the next iteration of this loop.
               </li>
               <li>
-If `definition` is a string:
+If |definition| is a string:
                 <ol>
                   <li>
-Set `newDefinition` to an empty map.
+Set |newDefinition| to an empty map.
                   </li>
                   <li>
-Set the value of "@id" in `newDefinition` to `definition`.
+Set the value of "@id" in |newDefinition| to |definition|.
                   </li>
                   <li>
-Set the value of `definition` to `newDefinition`.
+Set the value of |definition| to |newDefinition|.
                   </li>
                 </ol>
               </li>
               <li>
-Set the value of `protected` in `definition` to `isProtected`.
+Set the value of `protected` in |definition| to |isProtected|.
               </li>
               <li>
-Set the value of `term` in `termMap` to `definition`.
+Set the value of |term| in |termMap| to |definition|.
               </li>
               <li>
-If `term` does not have an entry in `state.termToId`:
+If |term| does not have an entry in |state|`.termToId`:
                 <ol>
                   <li>
-Set `termId` to `state.nextTermId`.
+Set |termId| to |state|`.nextTermId`.
                   </li>
                   <li>
-Increment `state.nextTermId` by 2.
+Increment |state|`.nextTermId` by 2.
                   </li>
                   <li>
-Set the value of `term` in `state.termToId` to `termId`.
+Set the value of |term| in |state|`.termToId` to |termId|.
                   </li>
                   <li>
-Set the value of `termId` in `state.idToTerm` to `term`.
+Set the value of |termId| in |state|`.idToTerm` to |term|.
                   </li>
                 </ol>
               </li>
             </ol>
           </li>
           <li>
-If `contextUrl` is defined, set the value of `contextUrl` in
-`state.contextMap` to `entry`.
+If |contextUrl| is defined, set the value of |contextUrl| in
+|state|`.contextMap` to |entry|.
           </li>
           <li>
-Otherwise, set the value of `context` in `state.contextMap`
-to `entry`.
+Otherwise, set the value of |context| in |state|`.contextMap`
+to |entry|.
           </li>
           <li>
-Set `result` to be an empty map.
+Set |result| to be an empty map.
           </li>
           <li>
-Set `result.state` to `state` and `result.entry` to `entry`.
+Set |result|`.state` to |state| and |result|`.entry` to |entry|.
           </li>
           <li>
-Return `result`.
+Return |result|.
           </li>
         </ol>
       </section>
@@ -2229,18 +2229,18 @@ encode both primitive and non-primitive types as CBOR.
         <section>
           <h4>Encode Context</h4>
           <p>
-This algorithm takes a map `typeTable` and a value `contextValue` and
+This algorithm takes a map |typeTable| and a value |contextValue| and
 returns an optional integer.
           </p>
           <ol>
             <li>
-If `contextValue` is not a string, return.
+If |contextValue| is not a string, return.
             </li>
             <li>
-Otherwise, set `contextTable` to the value of "context" in `typeTable`.
+Otherwise, set |contextTable| to the value of "context" in |typeTable|.
             </li>
             <li>
-If `contextValue` has an entry in `contextTable`, return the value of `contextValue` in `contextTable`.
+If |contextValue| has an entry in |contextTable|, return the value of |contextValue| in |contextTable|.
             </li>
             <li>
 Otherwise, return.
@@ -2250,33 +2250,33 @@ Otherwise, return.
         <section>
           <h4>Create Context Decoder</h4>
           <p>
-This algorithm takes a map `reverseTypeTable`, and
-returns a map `encoderData`.
+This algorithm takes a map |reverseTypeTable|, and
+returns a map |encoderData|.
           </p>
           <ol>
             <li>
-Set `reverseContextTable` to the value of "context" in `reverseTypeTable`.
+Set |reverseContextTable| to the value of "context" in |reverseTypeTable|.
             </li>
             <li>
-Initialize `decoderData` to an empty map.
+Initialize |decoderData| to an empty map.
             </li>
             <li>
-Set `decoderData`.`reverseContextTable` to the value of `reverseContextTable` and
-return `decoderData`.
+Set |decoderData|`.reverseContextTable` to the value of |reverseContextTable| and
+return |decoderData|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Decode Context</h4>
           <p>
-This algorithm takes a map `decoderData` and a value `value`, and returns a value.
+This algorithm takes a map |decoderData| and a value |value|, and returns a value.
           </p>
           <ol>
             <li>
-If `value` is not a number, return `value`.
+If |value| is not a number, return |value|.
             </li>
             <li>
-Otherwise, if `decoderData`.`reverseContextTable` has an entry for `value`, return
+Otherwise, if |decoderData|`.reverseContextTable` has an entry for |value|, return
 the value of that entry.
             </li>
             <li>
@@ -2290,192 +2290,192 @@ Otherwise, throw an error `ERR_UNDEFINED_COMPRESSED_CONTEXT`.
         <section>
           <h4>Encode Value</h4>
           <p>
-This algorithm takes maps `state` and `termInfo`, and values
-`termType` and `valueToEncode`, and returns a value.
+This algorithm takes maps |state| and |termInfo|, and values
+|termType| and |valueToEncode|, and returns a value.
           </p>
           <ol>
             <li>
-Set `isUrl` to `false`.
+Set |isUrl| to `false`.
             </li>
             <li>
-If `termInfo.term` is "@id" or "@type", set `isUrl` to `true`.
+If |termInfo|`.term` is "@id" or "@type", set |isUrl| to `true`.
             </li>
             <li>
-If the value of "@id" in `termInfo.def` is "@id" or "@type", set
-`isUrl` to true.
+If the value of "@id" in |termInfo|`.def` is "@id" or "@type", set
+|isUrl| to true.
             </li>
             <li>
-If `termType` is "@id" or "@vocab", set `isUrl` to `true`.
+If |termType| is "@id" or "@vocab", set |isUrl| to `true`.
             </li>
             <li>
-If `isUrl` is `true`, set `tableType` to "url".
+If |isUrl| is `true`, set |tableType| to "url".
             </li>
             <li>
-Otherwise, if `termType` is defined, set `tableType` to `termType`.
+Otherwise, if |termType| is defined, set |tableType| to |termType|.
             </li>
             <li>
-Otherwise, set `tableType` to "none".
+Otherwise, set |tableType| to "none".
             </li>
             <li>
-If `state.typeTable` has an entry for `tableType`:
+If |state|`.typeTable` has an entry for |tableType|:
               <ol>
                 <li>
-Set `subTable` to the value of `tableType` in `state.typeTable`.
+Set |subTable| to the value of |tableType| in |state|`.typeTable`.
                 </li>
                 <li>
-If `subTable` has an entry for `valueToEncode`:
+If |subTable| has an entry for |valueToEncode|:
                   <ol>
                     <li>
-Set `intValue` to the value of `valueToEncode` in `subTable`. Set `includeSign` to `false`.
+Set |intValue| to the value of |valueToEncode| in |subTable|. Set |includeSign| to `false`.
                     </li>
                     <li>
-If `state`.`typesEncodedAsBytes` has an entry for `tableType`, set `convertToBytes` to `true`.
-Otherwise, set `convertToBytes` to `false`.
+If |state|`.typesEncodedAsBytes` has an entry for |tableType|, set |convertToBytes| to `true`.
+Otherwise, set |convertToBytes| to `false`.
                     </li>
                   </ol>
                 </li>
                 <li>
-Otherwise, if `tableType` is not "none" and `valueToEncode` is an integer:
+Otherwise, if |tableType| is not "none" and |valueToEncode| is an integer:
                   <ol>
                     <li>
-Set `intValue` to the value of `valueToEncode`.
+Set |intValue| to the value of |valueToEncode|.
                     </li>
                     <li>
-Set `convertToBytes` and `includeSign` to `true`.
+Set |convertToBytes| and |includeSign| to `true`.
                     </li>
                   </ol>
                 </li>
                 <li>
-If `intValue` is defined:
+If |intValue| is defined:
                 <ol>
                   <li>
-If `convertToBytes` is `true`,
-return the result of converting `intValue` to a byte sequence, using the value of `includeSign` to
+If |convertToBytes| is `true`,
+return the result of converting |intValue| to a byte sequence, using the value of |includeSign| to
 determine whether the binary representation of the integer should be signed or unsigned.
                   </li>
                   <li>
-Otherwise, return `intValue`.
+Otherwise, return |intValue|.
                   </li>
                 </ol>
                 </li>
               </ol>
             </li>
             <li>
-If `tableType` has an entry in `state.processingModeTypeEncoders`, set `encodedData` to the result of
+If |tableType| has an entry in |state|`.processingModeTypeEncoders`, set |encodedData| to the result of
 calling the `Encode Value` algorithm associated with that entry's codec.
             </li>
             <li>
-If `encodedData` is defined, return `encodedData`.
+If |encodedData| is defined, return |encodedData|.
             </li>
             <li>
-Return `valueToEncode`.
+Return |valueToEncode|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Create Value Decoder</h4>
           <p>
-This algorithm takes maps `state` and `termInfo`, and values
-`termType` and `valueToDecode`, and returns a map `decoderData`.
+This algorithm takes maps |state| and |termInfo|, and values
+|termType| and |valueToDecode|, and returns a map |decoderData|.
           </p>
           <ol>
             <li>
-Set `isUrl` to `false`.
+Set |isUrl| to `false`.
             </li>
             <li>
-If `termInfo.term` is "@id" or "@type", set `isUrl` to `true`.
+If |termInfo|`.term` is "@id" or "@type", set |isUrl| to `true`.
             </li>
             <li>
-If the value of "@id" in `termInfo.def` is "@id" or "@type", set
-`isUrl` to `true`.
+If the value of "@id" in |termInfo|`.def` is "@id" or "@type", set
+|isUrl| to `true`.
             </li>
             <li>
-If `termType` is "@id" or "@vocab", set `isUrl` to `true`.
+If |termType| is "@id" or "@vocab", set |isUrl| to `true`.
             </li>
             <li>
-If `isUrl` is `true`, set `tableType` to "url".
+If |isUrl| is `true`, set |tableType| to "url".
             </li>
             <li>
-Otherwise, if `termType` is defined, set `tableType` to `termType`.
+Otherwise, if |termType| is defined, set |tableType| to |termType|.
             </li>
             <li>
-Otherwise, set `tableType` to "none".
+Otherwise, set |tableType| to "none".
             </li>
             <li>
-If `state.reverseTypeTable` has an entry for `tableType`:
+If |state|`.reverseTypeTable` has an entry for |tableType|:
               <ol>
                 <li>
-Set `subTable` to the value of `tableType` in `state.reverseTypeTable`.
+Set |subTable| to the value of |tableType| in |state|`.reverseTypeTable`.
                 </li>
                 <li>
-Set `useTable` to `false`.
+Set |useTable| to `false`.
                 </li>
                 <li>
-If `valueToDecode` is a byte array and `state`.`typesEncodedAsBytes` has an entry
-for `tableType`:
+If |valueToDecode| is a byte array and |state|`.typesEncodedAsBytes` has an entry
+for |tableType|:
                   <ol>
                     <li>
-Set `useTable` to `true`.
+Set |useTable| to `true`.
                     </li>
                     <li>
-Set `intValue` to the unsigned integer conversion of the `valueToDecode` bytes.
+Set |intValue| to the unsigned integer conversion of the |valueToDecode| bytes.
                     </li>
                   </ol>
                 </li>
                 <li>
-Otherwise, if `valueToDecode` is an integer and `state`.`typesEncodedAsBytes` does not
-have an entry for `tableType`:
+Otherwise, if |valueToDecode| is an integer and |state|`.typesEncodedAsBytes` does not
+have an entry for |tableType|:
                   <ol>
                     <li>
-Set `useTable` to `true`.
+Set |useTable| to `true`.
                     </li>
                     <li>
-Set `intValue` to `valueToDecode`.
+Set |intValue| to |valueToDecode|.
                     </li>
                   </ol>
                 </li>
                 <li>
-If `useTable` is `true`:
+If |useTable| is `true`:
                   <ol>
                     <li>
-If `intValue` is not in `subTable`, throw an error `ERR_UNKNOWN_COMPRESSED_VALUE`.
+If |intValue| is not in |subTable|, throw an error `ERR_UNKNOWN_COMPRESSED_VALUE`.
                     </li>
                     <li>
-Otherwise, set `decoded` to the value of `intValue` in `subTable`.
+Otherwise, set |decoded| to the value of |intValue| in |subTable|.
                     </li>
                   </ol>
                 </li>
                 <li>
-Otherwise, if `valueToDecode` is a byte array and `tableType` is not "none", set
-`decoded` to the integer conversion of `valueToDecode`.
+Otherwise, if |valueToDecode| is a byte array and |tableType| is not "none", set
+|decoded| to the integer conversion of |valueToDecode|.
                 </li>
                 <li>
-If `decoded` is defined, initialize `decoderData` to an empty map, set `decoderData`.`decoded` to
-the value of `decoded`, and return `decoderData`.
+If |decoded| is defined, initialize |decoderData| to an empty map, set |decoderData|`.decoded` to
+the value of |decoded|, and return |decoderData|.
                 </li>
               </ol>
             </li>
             <li>
-If `tableType` has an entry in `state.processingModeTypeDecoders`, set `DecoderData` to the result of
+If |tableType| has an entry in |state|`.processingModeTypeDecoders`, set |decoderData| to the result of
 calling the `Create Decoder` algorithm associated with that entry's codec.
             </li>
             <li>
-If `decoderData` is defined, return `decoderData`.
+If |decoderData| is defined, return |decoderData|.
             </li>
             <li>
-Otherwise, if `valueToDecode` is not an array, initialize `decoderData` to an empty map, set
-`decoderData`.`decoded` to `valueToDecode`, and return `decoderData`.
+Otherwise, if |valueToDecode| is not an array, initialize |decoderData| to an empty map, set
+|decoderData|`.decoded` to |valueToDecode|, and return |decoderData|.
             </li>
           </ol>
         </section>
         <section>
           <h4>Decode Value</h4>
           <p>
-This algorithm takes a map `decoderData`, and returns a value.
+This algorithm takes a map |decoderData|, and returns a value.
           </p>
           <ol>
             <li>
-Return `decoderData`.`decoded`.
+Return |decoderData|`.decoded`.
             </li>
           </ol>
         </section>
@@ -2518,54 +2518,54 @@ inversion of this table (i.e., a map from integers to URL prefix strings).
         <section>
           <h4>Encode URL</h4>
           <p>
-This algorithm takes a map <code>state</code>, a map <code>termInfo</code>,
-and a string <code>valueToEncode</code>, and optionally returns an integer or an array.
+This algorithm takes a map |state|, a map |termInfo|,
+and a string |valueToEncode|, and optionally returns an integer or an array.
           </p>
           <ol>
             <li>
-If <code>valueToEncode</code> is not a string, throw an
+If |valueToEncode| is not a string, throw an
 <code>ERR_UNSUPPORTED_JSON_TYPE</code> error.
             </li>
             <li>
-Set <code>termId</code> to the result of looking up
-<code>valueToEncode</code> in <code>state.termToId</code>.
+Set |termId| to the result of looking up
+|valueToEncode| in |state|`.termToId`.
             </li>
             <li>
-If <code>termId</code> is defined and is an integer, return it.
+If |termId| is defined and is an integer, return it.
             </li>
             <li>
-Attempt to parse <code>valueToEncode</code> as a URL.
+Attempt to parse |valueToEncode| as a URL.
 If parsing fails (i.e., the value is not a valid URL), return.
             </li>
             <li>
-Set <code>prefix</code> to the entry in the <a>URL Prefix Table</a>
-such that <code>valueToEncode</code> starts with <code>prefix</code> and
-the remainder of <code>valueToEncode</code> following <code>prefix</code>
+Set |prefix| to the entry in the <a>URL Prefix Table</a>
+such that |valueToEncode| starts with |prefix| and
+the remainder of |valueToEncode| following |prefix|
 does not contain a "<code>:</code>" (U+003A COLON) character. If no such
 entry exists, return (meaning, no compression is
 possible for this URL).
             </li>
             <li>
-If <code>prefix</code> is "<code>https://</code>" or
+If |prefix| is "<code>https://</code>" or
 "<code>http://</code>", return the result of
 <a href="#encode-http-url"></a> passing
-<code>valueToEncode</code>.
+|valueToEncode|.
             </li>
             <li>
-If <code>prefix</code> is "<code>urn:uuid:</code>", return the result of
+If |prefix| is "<code>urn:uuid:</code>", return the result of
 <a href="#encode-uuid-urn"></a> passing
-<code>valueToEncode</code>.
+|valueToEncode|.
             </li>
             <li>
-If <code>prefix</code> is "<code>data:</code>", return the result of
+If |prefix| is "<code>data:</code>", return the result of
 <a href="#encode-data-url"></a> passing
-<code>valueToEncode</code>.
+|valueToEncode|.
             </li>
             <li>
-If <code>prefix</code> is "<code>did:v1:nym:</code>" or
+If |prefix| is "<code>did:v1:nym:</code>" or
 "<code>did:key:</code>", return the result of
 <a href="#encode-base58-did-url"></a> passing
-<code>valueToEncode</code>.
+|valueToEncode|.
             </li>
             <li>
 Return (meaning, no compression is possible for this URL).
@@ -2576,67 +2576,67 @@ Return (meaning, no compression is possible for this URL).
         <section>
           <h4>Create URL Decoder</h4>
           <p>
-This algorithm takes a map <code>state</code>, a map <code>termInfo</code>,
-and a value <code>valueToDecode</code>, and returns an optional decoder object.
+This algorithm takes a map |state|, a map |termInfo|,
+and a value |valueToDecode|, and returns an optional decoder object.
           </p>
           <ol>
             <li>
-If <code>valueToDecode</code> is a string, return
+If |valueToDecode| is a string, return
 (meaning, value is already an uncompressed URL string; pass through).
             </li>
             <li>
-If <code>valueToDecode</code> is an array:
+If |valueToDecode| is an array:
               <ol>
                 <li>
-Set <code>prefixId</code> to the first element of
-<code>valueToDecode</code>.
+Set |prefixId| to the first element of
+|valueToDecode|.
                 </li>
                 <li>
-Set <code>prefix</code> to the value corresponding to <code>prefixId</code>
+Set |prefix| to the value corresponding to |prefixId|
 in the <a>URL Prefix Reverse Table</a>.
                 </li>
                 <li>
-If <code>prefix</code> is "<code>http://</code>" or
-"<code>https://</code>", set <code>decoder</code> to the result of
+If |prefix| is "<code>http://</code>" or
+"<code>https://</code>", set |decoder| to the result of
 <a href="#create-http-url-decoder"></a> passing
-<code>valueToDecode</code>.
+|valueToDecode|.
                 </li>
                 <li>
-Otherwise, if <code>prefix</code> is "<code>urn:uuid:</code>", set
-<code>decoder</code> to the result of
+Otherwise, if |prefix| is "<code>urn:uuid:</code>", set
+|decoder| to the result of
 <a href="#create-uuid-urn-decoder"></a> passing
-<code>valueToDecode</code>.
+|valueToDecode|.
                 </li>
                 <li>
-Otherwise, if <code>prefix</code> is "<code>data:</code>", set
-<code>decoder</code> to the result of
+Otherwise, if |prefix| is "<code>data:</code>", set
+|decoder| to the result of
 <a href="#create-data-url-decoder"></a> passing
-<code>valueToDecode</code>.
+|valueToDecode|.
                 </li>
                 <li>
-Otherwise, if <code>prefix</code> is "<code>did:v1:nym:</code>" or
-"<code>did:key:</code>", set <code>decoder</code> to the result of
+Otherwise, if |prefix| is "<code>did:v1:nym:</code>" or
+"<code>did:key:</code>", set |decoder| to the result of
 <a href="#create-base58-did-url-decoder"></a> passing
-<code>valueToDecode</code>.
+|valueToDecode|.
                 </li>
                 <li>
-If <code>prefix</code> did not match any of the above (including when
-<code>prefixId</code> has no entry in the
-<a>URL Prefix Reverse Table</a>), or if <code>decoder</code> is
+If |prefix| did not match any of the above (including when
+|prefixId| has no entry in the
+<a>URL Prefix Reverse Table</a>), or if |decoder| is
 not defined (meaning, the sub-decoder rejected the shape of
-<code>valueToDecode</code>), throw an
+|valueToDecode|), throw an
 <code>ERR_UNKNOWN_COMPRESSED_VALUE</code> error.
                 </li>
                 <li>
-Return <code>decoder</code>.
+Return |decoder|.
                 </li>
               </ol>
             </li>
             <li>
-If <code>valueToDecode</code> is an integer, set <code>term</code> to the
-result of looking up <code>valueToDecode</code> in
-<code>state.idToTerm</code> and return a decoder whose
-<a href="#decode-url"></a> invocation returns <code>term</code>.
+If |valueToDecode| is an integer, set |term| to the
+result of looking up |valueToDecode| in
+|state|`.idToTerm` and return a decoder whose
+<a href="#decode-url"></a> invocation returns |term|.
             </li>
             <li>
 Return.
@@ -2654,7 +2654,7 @@ This algorithm takes a decoder object produced by
             <li>
 If the decoder was created for an integer term-ID value (step 3 of
 <a href="#create-url-decoder"></a>), return the associated
-<code>term</code> string.
+|term| string.
             </li>
             <li>
 Otherwise, invoke the <code>decode</code> method of the appropriate
@@ -2670,40 +2670,40 @@ prefix-specific sub-decoder and return the resulting string.
 The HTTP URL Codec handles values whose prefix is
 <code>http://</code> or <code>https://</code>. An encoded HTTP URL is
 represented as a two-element CBOR array
-<code>[prefixId, remainder]</code> where <code>prefixId</code> is the
-integer from the <a>URL Prefix Table</a> and <code>remainder</code> is
+`[`|prefixId|`,` |remainder|`]` where |prefixId| is the
+integer from the <a>URL Prefix Table</a> and |remainder| is
 the prefix-stripped portion of the URL as a text string.
           </p>
 
           <section id="encode-http-url"><span id="create-http-url-encoder"></span>
             <h5>Encode HTTP URL</h5>
             <p>
-This algorithm takes a string <code>value</code>, and returns an
+This algorithm takes a string |value|, and returns an
 optional array.
             </p>
             <ol>
               <li>
-If <code>value</code> starts with <code>"https://"</code>, set
-<code>prefix</code> to <code>"https://"</code>.
+If |value| starts with <code>"https://"</code>, set
+|prefix| to <code>"https://"</code>.
               </li>
               <li>
-Otherwise, if <code>value</code> starts with <code>"http://"</code>, set
-<code>prefix</code> to <code>"http://"</code>.
+Otherwise, if |value| starts with <code>"http://"</code>, set
+|prefix| to <code>"http://"</code>.
               </li>
               <li>
 Otherwise, return.
               </li>
               <li>
-Set <code>prefixId</code> to the value of <code>prefix</code>
+Set |prefixId| to the value of |prefix|
 in the <a>URL Prefix Table</a>.
               </li>
               <li>
-Set <code>rest</code> to the substring of <code>value</code>
-beginning after <code>encoderData.prefix</code>.
+Set |rest| to the substring of |value|
+beginning after |encoderData|`.prefix`.
               </li>
               <li>
 Return a two-element array
-<code>[prefixId, rest]</code>.
+`[`|prefixId|`,` |rest|`]`.
               </li>
             </ol>
           </section>
@@ -2711,20 +2711,20 @@ Return a two-element array
           <section id="create-http-url-decoder">
             <h5>Create HTTP URL Decoder</h5>
             <p>
-This algorithm takes a CBOR array <code>valueToDecode</code>, and
+This algorithm takes a CBOR array |valueToDecode|, and
 returns an optional decoder object.
             </p>
             <ol>
               <li>
-If <code>valueToDecode</code> has exactly two elements and the second
+If |valueToDecode| has exactly two elements and the second
 element is a text string:
                 <ol>
                   <li>
-Set <code>prefix</code> to the value of <code>valueToDecode[0]</code>
+Set |prefix| to the value of |valueToDecode|`[0]`
 in the <a>URL Prefix Reverse Table</a>.
                   </li>
                   <li>
-Return a decoder object containing <code>prefix</code>.
+Return a decoder object containing `prefix`.
                   </li>
                 </ol>
               </li>
@@ -2739,12 +2739,12 @@ Otherwise, return.
             <p>
 This algorithm takes a decoder object from
 <a href="#create-http-url-decoder"></a> and a CBOR array
-<code>valueToDecode</code>, and returns a string.
+|valueToDecode|, and returns a string.
             </p>
             <ol>
               <li>
-Return the concatenation of <code>decoderData.prefix</code> and
-<code>valueToDecode[1]</code>.
+Return the concatenation of |decoderData|`.prefix` and
+|valueToDecode|`[1]`.
               </li>
             </ol>
           </section>
@@ -2756,7 +2756,7 @@ Return the concatenation of <code>decoderData.prefix</code> and
           <p>
 The UUID URN Codec handles values whose prefix is
 <code>urn:uuid:</code>. An encoded UUID URN is a two-element CBOR array
-<code>[3, uuidValue]</code> where <code>uuidValue</code> is either a
+`[3,` |uuidValue|`]` where |uuidValue| is either a
 16-byte Major Type 2 (byte string) representing the UUID in binary form
 (when the UUID string is all lowercase), or a Major Type 3 (text string)
 containing the UUID value verbatim (when the casing cannot be
@@ -2766,34 +2766,34 @@ round-tripped through binary form).
           <section>
             <h5>Encode UUID URN</h5>
             <p>
-This algorithm takes a string <code>value</code>, and returns an optional array.
+This algorithm takes a string |value|, and returns an optional array.
             </p>
             <ol>
               <li>
-If <code>value</code> does not start with <code>"urn:uuid:"</code>,
+If |value| does not start with <code>"urn:uuid:"</code>,
 return.
               </li>
               <li>
-Set <code>prefixId</code> to <code>3</code> (the entry for
+Set |prefixId| to <code>3</code> (the entry for
 <code>"urn:uuid:"</code> in the <a>URL Prefix Table</a>).
               </li>
               <li>
-Set <code>rest</code> to the substring of <code>value</code>
+Set |rest| to the substring of |value|
 beginning after <code>"urn:uuid:"</code>.
               </li>
               <li>
-If <code>rest</code> contains no uppercase characters (i.e., it is
+If |rest| contains no uppercase characters (i.e., it is
 equal to its lowercase form):
                 <ol>
                   <li>
-Set <code>uuidBytes</code> to the 16-byte binary representation of the
-UUID obtained by parsing <code>rest</code> according to
-[[RFC4122]]. If <code>rest</code> cannot be parsed as a valid UUID, an
+Set |uuidBytes| to the 16-byte binary representation of the
+UUID obtained by parsing |rest| according to
+[[RFC4122]]. If |rest| cannot be parsed as a valid UUID, an
 error is thrown and encoding fails.
                   </li>
                   <li>
 Return a CBOR encoding of a two-element array
-<code>[3, uuidBytes]</code>: Major Type 4 (array) containing a
+`[3,` |uuidBytes|`]`: Major Type 4 (array) containing a
 Major Type 0 (unsigned integer) item followed by a Major Type 2
 (byte string) item of length 16.
                   </li>
@@ -2801,7 +2801,7 @@ Major Type 0 (unsigned integer) item followed by a Major Type 2
               </li>
               <li>
 Otherwise, return a CBOR encoding of a two-element array
-<code>[3, rest]</code>: Major Type 4 (array) containing a
+`[3,` |rest|`]`: Major Type 4 (array) containing a
 Major Type 0 (unsigned integer) item followed by a Major Type 3
 (text string) item.
               </li>
@@ -2811,12 +2811,12 @@ Major Type 0 (unsigned integer) item followed by a Major Type 3
           <section id="create-uuid-urn-decoder">
             <h5>Create UUID URN Decoder</h5>
             <p>
-This algorithm takes a CBOR array <code>valueToDecode</code>, and returns
+This algorithm takes a CBOR array |valueToDecode|, and returns
 an optional decoder object.
             </p>
             <ol>
               <li>
-If <code>valueToDecode</code> has exactly two elements, and the second
+If |valueToDecode| has exactly two elements, and the second
 element is either a byte string or a text string, return a decoder object.
               </li>
               <li>
@@ -2829,21 +2829,21 @@ Otherwise, return.
             <h5>Decode UUID URN</h5>
             <p>
 This algorithm takes a decoder object and a CBOR array
-<code>valueToDecode</code>, and returns a string.
+|valueToDecode|, and returns a string.
             </p>
             <ol>
               <li>
-If <code>valueToDecode[1]</code> is a text string, set <code>uuid</code>
-to <code>valueToDecode[1]</code>.
+If |valueToDecode|`[1]` is a text string, set |uuid|
+to |valueToDecode|`[1]`.
               </li>
               <li>
-Otherwise, set <code>uuid</code> to the UUID string representation of the
-16-byte binary value <code>valueToDecode[1]</code> per [[RFC4122]]
+Otherwise, set |uuid| to the UUID string representation of the
+16-byte binary value |valueToDecode|`[1]` per [[RFC4122]]
 (lowercase, hyphen-delimited form).
               </li>
               <li>
 Return the concatenation of <code>"urn:uuid:"</code> and
-<code>uuid</code>.
+|uuid|.
               </li>
             </ol>
           </section>
@@ -2857,25 +2857,25 @@ The Data URL Codec handles values whose prefix is
 <code>data:</code> (data URLs, as defined in [[RFC2397]]). Base64-encoded data URLs
 (matching <code>data:&lt;mediatype&gt;;base64,&lt;data&gt;</code>) are
 encoded as a three-element CBOR array
-<code>[4, mediatype, dataBytes]</code>. Non-base64 data URLs are encoded
-as a two-element CBOR array <code>[4, rest]</code> where
-<code>rest</code> is the portion of the URL after <code>"data:"</code>.
+`[4,` |mediatype|`,` |dataBytes|`]`. Non-base64 data URLs are encoded
+as a two-element CBOR array `[4,` |rest|`]` where
+|rest| is the portion of the URL after <code>"data:"</code>.
           </p>
 
           <section id="encode-data-url"><span id="create-data-url-encoder"></span>
             <h5>Encode Data URL</h5>
             <p>
-This algorithm takes a string <code>value</code>, and returns an optional array.
+This algorithm takes a string |value|, and returns an optional array.
             </p>
             <ol>
               <li>
-If <code>value</code> does not start with <code>"data:"</code>, return.
+If |value| does not start with <code>"data:"</code>, return.
               </li>
               <li>
-Set `base64` to `false`.
+Set |base64| to `false`.
               </li>
               <li>
-Attempt to match <code>value</code> against the regular expression
+Attempt to match |value| against the regular expression
 <code>^data:(?&lt;mediatype&gt;.*);base64,(?&lt;data&gt;.*)$</code>,
 where each <code>.*</code> is greedy (i.e., if the string
 "<code>;base64,</code>" occurs more than once, the
@@ -2885,29 +2885,29 @@ where each <code>.*</code> is greedy (i.e., if the string
 If the match succeeds:
                 <ol>
                   <li>
-Set <code>mediatype</code> and <code>data</code> to the value of the corresponding capture
+Set |mediatype| and |data| to the value of the corresponding capture
 group.
                   </li>
                   <li>
-Set <code>dataBytes</code> to the decoding of <code>data</code> from base64 into a byte sequence, or leave it undefined if the decoding fails.
+Set |dataBytes| to the decoding of |data| from base64 into a byte sequence, or leave it undefined if the decoding fails.
                   </li>
                   <li>
-Verify round-trip integrity: if <code>dataBytes</code> is defined,
-and its encoding to base64 equals <code>data</code> fr, set <code>base64</code> to
+Verify round-trip integrity: if |dataBytes| is defined,
+and its encoding to base64 equals |data|, set |base64| to
 <code>true</code>.
                   </li>
                 </ol>
               </li>
               <li>
-Set <code>prefixId</code> to <code>4</code> (the entry for
+Set |prefixId| to <code>4</code> (the entry for
 <code>"data:"</code> in the <a>URL Prefix Table</a>).
               </li>
               <li>
-If <code>base64</code> is <code>true</code>:
+If |base64| is <code>true</code>:
                 <ol>
                   <li>
 Return a three-element array
-<code>[prefixId, mediatype, dataBytes]</code>.
+`[`|prefixId|`,` |mediatype|`,` |dataBytes|`]`.
                   </li>
                 </ol>
               </li>
@@ -2915,12 +2915,12 @@ Return a three-element array
 Otherwise:
                 <ol>
                   <li>
-Set <code>rest</code> to the substring of <code>value</code>
+Set |rest| to the substring of |value|
 beginning after <code>"data:"</code>.
                   </li>
                   <li>
 Return a two-element array
-<code>[prefixId, rest]</code>.
+`[`|prefixId|`,` |rest|`]`.
                   </li>
                 </ol>
               </li>
@@ -2930,17 +2930,17 @@ Return a two-element array
           <section id="create-data-url-decoder">
             <h5>Create Data URL Decoder</h5>
             <p>
-This algorithm takes a CBOR array <code>valueToDecode</code>, and returns
+This algorithm takes a CBOR array |valueToDecode|, and returns
 an optional decoder object.
             </p>
             <ol>
               <li>
-If <code>valueToDecode</code> has exactly three elements, the second
+If |valueToDecode| has exactly three elements, the second
 element is a text string, and the third element is a byte string, return
 a decoder object (base64 mode).
               </li>
               <li>
-Otherwise, if <code>valueToDecode</code> has exactly two elements and
+Otherwise, if |valueToDecode| has exactly two elements and
 the second element is a text string, return a decoder object
 (non-base64 mode).
               </li>
@@ -2954,29 +2954,29 @@ Otherwise, return.
             <h5>Decode Data URL</h5>
             <p>
 This algorithm takes a decoder object and a CBOR array
-<code>valueToDecode</code>, and returns a string.
+|valueToDecode|, and returns a string.
             </p>
             <ol>
               <li>
-If <code>valueToDecode</code> has three elements (base64 mode):
+If |valueToDecode| has three elements (base64 mode):
                 <ol>
                   <li>
-Set <code>mediatype</code> to <code>valueToDecode[1]</code>.
+Set |mediatype| to |valueToDecode|`[1]`.
                   </li>
                   <li>
-Set <code>encodedData</code> to the base64 encoding of the byte string
-<code>valueToDecode[2]</code>.
+Set |encodedData| to the base64 encoding of the byte string
+|valueToDecode|`[2]`.
                   </li>
                   <li>
 Return the concatenation of <code>"data:"</code>,
-<code>mediatype</code>, <code>";base64,"</code>, and
-<code>encodedData</code>.
+|mediatype|, <code>";base64,"</code>, and
+|encodedData|.
                   </li>
                 </ol>
               </li>
               <li>
 Otherwise (non-base64 mode), return the concatenation of
-<code>"data:"</code> and <code>valueToDecode[1]</code>.
+<code>"data:"</code> and |valueToDecode|`[1]`.
               </li>
             </ol>
           </section>
@@ -2991,8 +2991,8 @@ The Base58 DID URL Codec handles DID URLs whose prefix is
 authority (and optional fragment) components are typically multibase
 base58btc-encoded strings (those starting with the character
 <code>'z'</code>). A compressed DID URL is encoded as a two- or
-three-element CBOR array <code>[prefixId, authority]</code> or
-<code>[prefixId, authority, fragment]</code>. When a component starts
+three-element CBOR array `[`|prefixId|`,` |authority|`]` or
+`[`|prefixId|`,` |authority|`,` |fragment|`]`. When a component starts
 with <code>'z'</code> and is valid base58btc, it is stored as a raw byte
 string; otherwise it is stored as a text string.
           </p>
@@ -3006,50 +3006,50 @@ The <a>URL Prefix Table</a> entries used by this codec are
           <section id="encode-base58-did-url"><span id="create-base58-did-url-encoder"></span>
             <h5>Encode Base58 DID URL</h5>
             <p>
-This algorithm takes a string <code>value</code>, and returns an optional
+This algorithm takes a string |value|, and returns an optional
 array.
             </p>
             <ol>
               <li>
-Look for a <code>[prefix, prefixId]</code> pair in the
+Look for a `[`|prefix|`,` |prefixId|`]` pair in the
 <a>URL Prefix Table</a> where the prefix starts with
-<code>"did:"</code> and <code>value</code> starts with <code>prefix</code>.
+<code>"did:"</code> and |value| starts with |prefix|.
               <li>
 Otherwise, return.
               </li>
               <li>
-Set <code>suffix</code> to the substring of <code>value</code>
-beginning after <code>prefix</code>.
+Set |suffix| to the substring of |value|
+beginning after |prefix|.
               </li>
               <li>
-Split <code>suffix</code> on the first occurrence of <code>'#'</code>
-to produce <code>authority</code> and, if present,
-<code>fragment</code>.
+Split |suffix| on the first occurrence of <code>'#'</code>
+to produce |authority| and, if present,
+|fragment|.
               </li>
               <li>
-Set <code>authorityEncoded</code> to the result of applying the
+Set |authorityEncoded| to the result of applying the
 <a>Multibase Base58 to CBOR Token</a> algorithm to
-<code>authority</code>.
+|authority|.
               </li>
               <li>
-Initialize <code>entries</code> to the array
-<code>[prefixId, authorityEncoded]</code>.
+Initialize |entries| to the array
+`[`|prefixId|`,` |authorityEncoded|`]`.
               </li>
               <li>
-If <code>fragment</code> is defined:
+If |fragment| is defined:
                 <ol>
                   <li>
-Set <code>fragmentEncoded</code> to the result of applying the
+Set |fragmentEncoded| to the result of applying the
 <a>Multibase Base58 to CBOR Token</a> algorithm to
-<code>fragment</code>.
+|fragment|.
                   </li>
                   <li>
-Append <code>fragmentEncoded</code> to <code>entries</code>.
+Append |fragmentEncoded| to |entries|.
                   </li>
                 </ol>
               </li>
               <li>
-Return <code>entries</code>.
+Return |entries|.
               </li>
             </ol>
           </section>
@@ -3058,24 +3058,24 @@ Return <code>entries</code>.
             <h5>Multibase Base58 to CBOR Token</h5>
             <p>
 The <dfn>Multibase Base58 to CBOR Token</dfn> algorithm takes a string
-<code>str</code> and returns either a byte sequence or a string.
+|str| and returns either a byte sequence or a string.
             </p>
             <ol>
               <li>
-If <code>str</code> starts with <code>'z'</code>:
+If |str| starts with <code>'z'</code>:
                 <ol>
                   <li>
-Set <code>decoded</code> to the result of decoding the base58btc content
-of <code>str</code> (i.e. <code>str[1:]</code>) into a byte sequence.
+Set |decoded| to the result of decoding the base58btc content
+of |str| (i.e. |str|`[1:]`) into a byte sequence.
                   </li>
                   <li>
 If decoding succeeds, return
-<code>decoded</code>.
+|decoded|.
                   </li>
                 </ol>
               </li>
               <li>
-Return <code>str</code>.
+Return |str|.
               </li>
             </ol>
           </section>
@@ -3083,19 +3083,19 @@ Return <code>str</code>.
           <section id="create-base58-did-url-decoder">
             <h5>Create Base58 DID URL Decoder</h5>
             <p>
-This algorithm takes a CBOR array <code>valueToDecode</code>, and returns
+This algorithm takes a CBOR array |valueToDecode|, and returns
 a decoder object.
             </p>
             <ol>
               <li>
-If <code>valueToDecode</code> has exactly two or three elements:
+If |valueToDecode| has exactly two or three elements:
                 <ol>
                   <li>
-Set <code>prefix</code> to the value of <code>valueToDecode[0]</code>
+Set |prefix| to the value of |valueToDecode|`[0]`
 in the <a>URL Prefix Reverse Table</a>.
                   </li>
                   <li>
-Return a decoder object containing <code>prefix</code>.
+Return a decoder object containing `prefix`.
                   </li>
                 </ol>
               </li>
@@ -3110,36 +3110,36 @@ Otherwise, return.
             <p>
 This algorithm takes a decoder object from
 <a href="#create-base58-did-url-decoder"></a> and a CBOR array
-<code>valueToDecode</code>, and returns a string.
+|valueToDecode|, and returns a string.
             </p>
             <ol>
               <li>
-Set <code>url</code> to <code>decoderData.prefix</code>.
+Set |url| to |decoderData|`.prefix`.
               </li>
               <li>
-If <code>valueToDecode[1]</code> is a byte string, append
+If |valueToDecode|`[1]` is a byte string, append
 <code>'z'</code> followed by the base58btc encoding of
-<code>valueToDecode[1]</code> to <code>url</code>.
+|valueToDecode|`[1]` to |url|.
               </li>
               <li>
-Otherwise, append <code>valueToDecode[1]</code> to <code>url</code>.
+Otherwise, append |valueToDecode|`[1]` to |url|.
               </li>
               <li>
-If <code>valueToDecode</code> has more than two elements:
+If |valueToDecode| has more than two elements:
                 <ol>
                   <li>
-If <code>valueToDecode[2]</code> is a byte string, append
+If |valueToDecode|`[2]` is a byte string, append
 <code>"#z"</code> followed by the base58btc encoding of
-<code>valueToDecode[2]</code> to <code>url</code>.
+|valueToDecode|`[2]` to |url|.
                   </li>
                   <li>
 Otherwise, append <code>"#"</code> followed by
-<code>valueToDecode[2]</code> to <code>url</code>.
+|valueToDecode|`[2]` to |url|.
                   </li>
                 </ol>
               </li>
               <li>
-Return <code>url</code>.
+Return |url|.
               </li>
             </ol>
           </section>
@@ -3169,43 +3169,43 @@ by this codec.
         <section>
           <h4>Encode XSD Date</h4>
           <p>
-This algorithm takes a string <code>value</code>, and optionally returns a string or a number.
+This algorithm takes a string |value|, and optionally returns a string or a number.
           </p>
           <ol>
             <li>
-If <code>value</code> contains the character <code>'T'</code> (indicating
+If |value| contains the character <code>'T'</code> (indicating
 a time component), return (this value is
 compressed instead by the <a href="#xsd-datetime-codec">XSD DateTime
 Codec</a>).
             </li>
             <li>
-Set <code>parsed</code> to the result of parsing <code>value</code> as
+Set |parsed| to the result of parsing |value| as
 an ISO 8601 date string, expressed as the number of milliseconds since
 the Unix epoch.
             </li>
             <li>
-If <code>parsed</code> is not a valid number, return.
+If |parsed| is not a valid number, return.
             </li>
             <li>
-Set <code>secondsSinceEpoch</code> to
-<code>floor(parsed / 1000)</code>.
+Set |secondsSinceEpoch| to
+`floor(`|parsed| `/ 1000)`.
             </li>
             <li>
-Set <code>reconstituted</code> to the ISO 8601 string for the instant
-<code>secondsSinceEpoch × 1000</code> milliseconds since the Unix
+Set |reconstituted| to the ISO 8601 string for the instant
+|secondsSinceEpoch| `× 1000` milliseconds since the Unix
 epoch.
             </li>
             <li>
-Set <code>expectedDate</code> to the substring of
-<code>reconstituted</code> preceding the first occurrence of
+Set |expectedDate| to the substring of
+|reconstituted| preceding the first occurrence of
 <code>'T'</code>.
             </li>
             <li>
-If <code>value</code> is not equal to
-<code>expectedDate</code>, the compression would be lossy. Return <code>value</code>.
+If |value| is not equal to
+|expectedDate|, the compression would be lossy. Return |value|.
             </li>
             <li>
-Otherwise, return <code>secondsSinceEpoch</code>.
+Otherwise, return |secondsSinceEpoch|.
             </li>
           </ol>
         </section>
@@ -3213,12 +3213,12 @@ Otherwise, return <code>secondsSinceEpoch</code>.
         <section>
           <h4>Create XSD Date Decoder</h4>
           <p>
-This algorithm takes a value <code>valueToDecode</code>, and optionally returns a
+This algorithm takes a value |valueToDecode|, and optionally returns a
 decoder object.
           </p>
           <ol>
             <li>
-If <code>valueToDecode</code> is an integer (positive, negative, or
+If |valueToDecode| is an integer (positive, negative, or
 zero), return a decoder object.
             </li>
             <li>
@@ -3231,15 +3231,15 @@ Otherwise, return.
           <h4>Decode XSD Date</h4>
           <p>
 This algorithm takes a decoder object and an integer value
-<code>value</code>, and returns a string.
+|value|, and returns a string.
           </p>
           <ol>
             <li>
-Set <code>dateString</code> to the ISO 8601 string for the instant
-<code>value * 1000</code> milliseconds since the Unix epoch.
+Set |dateString| to the ISO 8601 string for the instant
+|value| `* 1000` milliseconds since the Unix epoch.
             </li>
             <li>
-Return the substring of <code>dateString</code> preceding the first
+Return the substring of |dateString| preceding the first
 occurrence of <code>'T'</code>.
             </li>
           </ol>
@@ -3252,8 +3252,8 @@ The XSD DateTime Codec compresses values whose type is
 <code>http://www.w3.org/2001/XMLSchema#dateTime</code>. Second-precision
 datetime values are encoded as a single integer count of seconds since
 the Unix epoch (Major Type 0 or 1). Sub-second-precision datetime values
-are encoded as a two-element CBOR array <code>[seconds,
-milliseconds]</code>, both as Major Type 0 integers. As with the XSD
+are encoded as a two-element CBOR array `[`|seconds|`,`
+|milliseconds|`]`, both as Major Type 0 integers. As with the XSD
 Date Codec, the value is only compressed if the compression is lossless
 (the original string round-trips through the encoding exactly).
         </p>
@@ -3261,43 +3261,43 @@ Date Codec, the value is only compressed if the compression is lossless
         <section>
           <h4>Encode XSD DateTime</h4>
           <p>
-This algorithm takes a string <code>value</code>, and optionally returns a number or an array.
+This algorithm takes a string |value|, and optionally returns a number or an array.
           </p>
           <ol>
             <li>
-If <code>value</code> does not contain the character <code>'T'</code>,
+If |value| does not contain the character <code>'T'</code>,
 return (this value is compressed instead by the
 <a href="#xsd-date-codec">XSD Date Codec</a>).
             </li>
             <li>
-Set <code>parsed</code> to the result of parsing <code>value</code> as an
+Set |parsed| to the result of parsing |value| as an
 ISO 8601 datetime string, expressed as the number of milliseconds since
 the Unix epoch.
             </li>
             <li>
-If <code>parsed</code> is not a valid number, return.
+If |parsed| is not a valid number, return.
             </li>
             <li>
-Set <code>secondsSinceEpoch</code> to
-<code>floor(parsed / 1000)</code>.
+Set |secondsSinceEpoch| to
+`floor(`|parsed| `/ 1000)`.
             </li>
             <li>
-If <code>value</code> does not contain the character
+If |value| does not contain the character
 <code>'.'</code> (no millisecond component):
               <ol>
                 <li>
-Set <code>expectedDate</code> to the ISO 8601 string for the instant
-<code>secondsSinceEpoch * 1000</code> milliseconds since the Unix
+Set |expectedDate| to the ISO 8601 string for the instant
+|secondsSinceEpoch| `* 1000` milliseconds since the Unix
 epoch, with the substring <code>".000Z"</code> replaced by
 <code>"Z"</code>.
                 </li>
                 <li>
-If <code>value</code> is not equal to
-<code>expectedDate</code>, the compression would be lossy. Return
-<code>value</code>.
+If |value| is not equal to
+|expectedDate|, the compression would be lossy. Return
+|value|.
                 </li>
                 <li>
-Otherwise, return <code>secondsSinceEpoch</code>.
+Otherwise, return |secondsSinceEpoch|.
                 </li>
               </ol>
             </li>
@@ -3305,27 +3305,27 @@ Otherwise, return <code>secondsSinceEpoch</code>.
 Otherwise (millisecond component is present):
               <ol>
                 <li>
-Set <code>millisecondIndex</code> to the index of the first
-<code>'.'</code> in <code>value</code>.
+Set |millisecondIndex| to the index of the first
+<code>'.'</code> in |value|.
                 </li>
                 <li>
-Set <code>milliseconds</code> to the integer value of the digits of
-<code>value</code> beginning at position
-<code>millisecondIndex + 1</code>.
+Set |milliseconds| to the integer value of the digits of
+|value| beginning at position
+|millisecondIndex| `+ 1`.
                 </li>
                 <li>
-Set <code>expectedDate</code> to the ISO 8601 string for the instant
-<code>secondsSinceEpoch * 1000 + milliseconds</code> milliseconds
+Set |expectedDate| to the ISO 8601 string for the instant
+|secondsSinceEpoch| `* 1000 +` |milliseconds| milliseconds
 since the Unix epoch.
                 </li>
                 <li>
-If <code>value</code> is not equal to
-<code>expectedDate</code>, the compression would be lossy. Return
-<code>value</code>.
+If |value| is not equal to
+|expectedDate|, the compression would be lossy. Return
+|value|.
                 </li>
                 <li>
 Otherwise, return the two-element array
-<code>[secondsSinceEpoch, milliseconds]</code>.
+`[`|secondsSinceEpoch|`,` |milliseconds|`]`.
                 </li>
               </ol>
             </li>
@@ -3335,15 +3335,15 @@ Otherwise, return the two-element array
         <section>
           <h4>Create XSD DateTime Decoder</h4>
           <p>
-This algorithm takes a value <code>valueToDecode</code>, and returns an optional
+This algorithm takes a value |valueToDecode|, and returns an optional
 decoder object.
           </p>
           <ol>
             <li>
-If <code>valueToDecode</code> is an integer, return a decoder object.
+If |valueToDecode| is an integer, return a decoder object.
             </li>
             <li>
-If <code>valueToDecode</code> is an array of exactly two elements where
+If |valueToDecode| is an array of exactly two elements where
 both elements are numbers, return a decoder object.
             </li>
             <li>
@@ -3355,36 +3355,36 @@ Otherwise, return.
         <section>
           <h4>Decode XSD DateTime</h4>
           <p>
-This algorithm takes a decoder object and a value <code>value</code>
+This algorithm takes a decoder object and a value |value|
 (either an integer or a two-element array of integers), and returns a
 string.
           </p>
           <ol>
             <li>
-If <code>value</code> is an integer:
+If |value| is an integer:
               <ol>
                 <li>
-Set <code>instantMs</code> to <code>value * 1000</code>.
+Set |instantMs| to |value| `* 1000`.
                 </li>
                 <li>
-Set <code>dateString</code> to the ISO 8601 string for the instant
-<code>instantMs</code> milliseconds since the Unix epoch.
+Set |dateString| to the ISO 8601 string for the instant
+|instantMs| milliseconds since the Unix epoch.
                 </li>
                 <li>
-Return <code>dateString</code> with the substring <code>".000Z"</code>
+Return |dateString| with the substring <code>".000Z"</code>
 replaced by <code>"Z"</code>.
                 </li>
               </ol>
             </li>
             <li>
-Otherwise (<code>value</code> is a two-element array):
+Otherwise (|value| is a two-element array):
               <ol>
                 <li>
-Set <code>instantMs</code> to
-<code>value[0] * 1000 + value[1]</code>.
+Set |instantMs| to
+|value|`[0] * 1000 +` |value|`[1]`.
                 </li>
                 <li>
-Return <code>instantMs</code>.
+Return |instantMs|.
                 </li>
               </ol>
             </li>
@@ -3434,51 +3434,51 @@ The following multibase encodings are supported:
         <section>
           <h4>Encode Multibase</h4>
           <p>
-This algorithm takes a value <code>value</code>, and returns an optional byte sequence.
+This algorithm takes a value |value|, and returns an optional byte sequence.
           </p>
           <ol>
             <li>
-If <code>value</code> is not a string, return.
+If |value| is not a string, return.
             </li>
             <li>
-Set <code>prefixChar</code> to the first character of
-<code>value</code>.
+Set |prefixChar| to the first character of
+|value|.
             </li>
             <li>
-If <code>prefixChar</code> is neither <code>'z'</code>,
+If |prefixChar| is neither <code>'z'</code>,
 <code>'u'</code>, nor <code>'M'</code>, return.
             </li>
             <li>
-Set <code>prefixByte</code> to the <a>Multibase Prefix Byte</a>
-corresponding to <code>prefixChar</code>.
+Set |prefixByte| to the <a>Multibase Prefix Byte</a>
+corresponding to |prefixChar|.
             </li>
             <li>
-Set <code>content</code> to the substring of
-<code>value</code> beginning after the first character.
+Set |content| to the substring of
+|value| beginning after the first character.
             </li>
             <li>
-If <code>prefixChar</code> is <code>'z'</code>, set
-<code>suffixBytes</code> to the base58btc decoding of
-<code>content</code>.
+If |prefixChar| is <code>'z'</code>, set
+|suffixBytes| to the base58btc decoding of
+|content|.
             </li>
             <li>
-Otherwise, if <code>prefixChar</code> is <code>'u'</code>, set
-<code>suffixBytes</code> to the base64url decoding of
-<code>content</code>.
+Otherwise, if |prefixChar| is <code>'u'</code>, set
+|suffixBytes| to the base64url decoding of
+|content|.
             </li>
             <li>
-Otherwise (<code>prefixChar</code> is <code>'M'</code>), set
-<code>suffixBytes</code> to the base64pad decoding of
-<code>content</code>.
+Otherwise (|prefixChar| is <code>'M'</code>), set
+|suffixBytes| to the base64pad decoding of
+|content|.
             </li>
             <li>
-Set <code>bytes</code> to a byte array of length
-<code>1 + length(suffixBytes)</code>, with the first byte set to
-<code>prefixByte</code> and the remaining bytes set to
-<code>suffixBytes</code>.
+Set |bytes| to a byte array of length
+`1 + length(`|suffixBytes|`)`, with the first byte set to
+|prefixByte| and the remaining bytes set to
+|suffixBytes|.
             </li>
             <li>
-Return <code>bytes</code>.
+Return |bytes|.
             </li>
           </ol>
         </section>
@@ -3486,15 +3486,15 @@ Return <code>bytes</code>.
         <section>
           <h4>Create Multibase Decoder</h4>
           <p>
-This algorithm takes a value <code>valueToDecode</code>, and returns an optional
+This algorithm takes a value |valueToDecode|, and returns an optional
 decoder object.
           </p>
           <ol>
             <li>
-If <code>valueToDecode</code> is not a byte string, return.
+If |valueToDecode| is not a byte string, return.
             </li>
             <li>
-If the first byte of <code>valueToDecode</code> is <code>0x7a</code>,
+If the first byte of |valueToDecode| is <code>0x7a</code>,
 <code>0x75</code>, or <code>0x4d</code>, return a decoder object.
             </li>
             <li>
@@ -3508,45 +3508,45 @@ prefix byte).
           <h4>Decode Multibase</h4>
           <p>
 This algorithm takes a decoder object and a byte string
-<code>value</code>, and returns a string.
+|value|, and returns a string.
           </p>
           <ol>
             <li>
-Set <code>prefixByte</code> to the first byte of <code>value</code>.
+Set |prefixByte| to the first byte of |value|.
             </li>
             <li>
-Set <code>suffix</code> to the remaining bytes of <code>value</code>
+Set |suffix| to the remaining bytes of |value|
 (i.e., all bytes after the first).
             </li>
             <li>
-If <code>prefixByte</code> is <code>0x7a</code> (<code>'z'</code>):
+If |prefixByte| is <code>0x7a</code> (<code>'z'</code>):
               <ol>
                 <li>
 Return the concatenation of <code>"z"</code> and the base58btc encoding
-of <code>suffix</code>.
+of |suffix|.
                 </li>
               </ol>
             </li>
             <li>
-If <code>prefixByte</code> is <code>0x75</code> (<code>'u'</code>):
+If |prefixByte| is <code>0x75</code> (<code>'u'</code>):
               <ol>
                 <li>
 Return the concatenation of <code>"u"</code> and the base64url encoding
-(no padding) of <code>suffix</code>.
+(no padding) of |suffix|.
                 </li>
               </ol>
             </li>
             <li>
-If <code>prefixByte</code> is <code>0x4d</code> (<code>'M'</code>):
+If |prefixByte| is <code>0x4d</code> (<code>'M'</code>):
               <ol>
                 <li>
 Return the concatenation of <code>"M"</code> and the base64pad encoding
-of <code>suffix</code>.
+of |suffix|.
                 </li>
               </ol>
             </li>
             <li>
-Otherwise, return <code>value</code>.
+Otherwise, return |value|.
             </li>
           </ol>
         </section>
@@ -3557,30 +3557,30 @@ Otherwise, return <code>value</code>.
       <h2>CBOR Tag Processing</h2>
       <section>
         <h3>Get CBOR Tag Structure Algorithm</h3>
-This algorithm takes as input an integer `registryEntryId`, and returns a byte string `prefix`.
+This algorithm takes as input an integer |registryEntryId|, and returns a byte string |prefix|.
         <ol>
           <li>
-Set `registryEntryBytes` to the CBOR encoding of `registryEntryID`
+Set |registryEntryBytes| to the CBOR encoding of |registryEntryId|
           </li>
           <li>
-Set `prefix` to the result of appending `registryEntryBytes` to the end
+Set |prefix| to the result of appending |registryEntryBytes| to the end
 of the bytestring `0xD9CB1D82`.
           </li>
           <li>
-Return `prefix`.
+Return |prefix|.
           </li>
         </ol>
       </section>
       <section>
         <h2>Get Registry Entry ID Algorithm</h2>
         <p>
-This algorithm takes a byte sequence `cborldBytes` as input, and returns
-a byte sequence `suffix`, the main data to be decoded, and the `registryEntryId` value that
-should be used to decompress `suffix`.
+This algorithm takes a byte sequence |cborldBytes| as input, and returns
+a byte sequence |suffix|, the main data to be decoded, and the |registryEntryId| value that
+should be used to decompress |suffix|.
         </p>
         <ol>
           <li>
-If the CBOR tag on `cborldbytes` is not `0xCB1D` (tag value 51997),
+If the CBOR tag on |cborldBytes| is not `0xCB1D` (tag value 51997),
 throw an `ERR_NON_CBOR_LD_TAG` error.
           </li>
           <li>
@@ -3588,21 +3588,21 @@ If the tagged item is not an array of two elements where the first is a CBOR int
 throw an `ERR_INVALID_PAYLOAD_STRUCTURE` error.
           </li>
           <li>
-Set the value of `registryEntryId` to the value of the integer at index 0 of the tagged
+Set the value of |registryEntryId| to the value of the integer at index 0 of the tagged
 array.
           </li>
           <li>
-Set the value of `suffix` to the value of the second element of the array.
+Set the value of |suffix| to the value of the second element of the array.
           </li>
           <li>
-Set `result` to be an empty map.
+Set |result| to be an empty map.
           </li>
           <li>
-Set `result`.`suffix` to the value of `suffix` and `result`.`registryEntryId` to
-the value of `registryEntryId`.
+Set |result|`.suffix` to the value of |suffix| and |result|`.registryEntryId` to
+the value of |registryEntryId|.
           </li>
           <li>
-Return `result`.
+Return |result|.
           </li>
         </ol>
       </section>
