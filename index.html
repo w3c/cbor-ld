@@ -473,17 +473,28 @@ Determine whether JSON-LD can be compressed (find `@context` values in JSON-LD d
 that reference contexts via URIs; embedded context values cannot be compressed).
       </li>
       <li>
-Process the JSON-LD contexts, building a CBOR-LD term-codec map — a list
-of all terms that can be compressed. Sort the list (into Unicode code point order).
-Associate byte values with each term, starting at 0 and counting up.
+Process the JSON-LD contexts the document uses, including any type-scoped and
+property-scoped contexts, in the order in which the algorithms in
+<a href="#algorithms"></a> apply them, building a CBOR-LD term-codec map from terms to
+integers called term identifiers. The terms defined by each context are taken in Unicode
+code point order, and each term that does not yet have a term identifier is assigned the
+next one, starting at 100 and increasing by 2 (see <a href="#add-context-algorithm"></a>).
+JSON-LD keywords have fixed, even term identifiers below 100; for example, `@context` is 0
+and `@type` is 2 (see <a href="#initialize-context-loader-algorithm"></a>). Because the
+producer and the consumer process the same contexts in the same order, they derive the same
+term-codec map.
       </li>
       <li>
-Encode the JSON-LD Document into CBOR-LD. This consists of replacing every key with
-the byte value associated with the term from the term-codec map.
+Encode the JSON-LD Document into CBOR-LD. This consists of replacing every key that has an
+entry in the term-codec map with its term identifier. When the value of the key is an array,
+the term identifier plus 1 is used instead, so an odd key indicates an array of values. Keys
+that are not in the term-codec map are carried through as text strings.
       </li>
       <li>
 If and when the original JSON-LD is required, decoding from CBOR-LD to JSON-LD consists
-of replacing every CBOR byte value with the associated key from the term-codec map.
+of replacing every integer value with the associated term from the term-codec map: an even value
+is the term identifier itself, and an odd value is the term identifier plus 1, indicating that
+the value associated with the term is an array.
       </li>
     </ol>
   </section>
@@ -557,7 +568,10 @@ applies.
         <dd>
 OPTIONAL. A boolean indicating whether semantic compression is applied to JSON-LD terms. When
 absent, its value is `true`. When `true`, term identifiers are auto-generated as described in
-<a href="#semantic-compression"></a>.
+<a href="#semantic-compression"></a>. When `false`, keys are carried as text strings, and the
+algorithms in <a href="#algorithms"></a> still apply any codecs and registry dictionaries,
+except that a codec is not applied to a single value whose compressed form would be an
+[=array=] (see <a href="#encode-value"></a>).
         </dd>
         <dt>`codecs`</dt>
         <dd>
@@ -681,11 +695,377 @@ externally.
     </section>
   </section>
 
+  <section class="informative">
+    <h1>Choosing Compression Strategies</h1>
+    <p>
+CBOR-LD provides three independent compression strategies: semantic compression, codecs, and
+registry dictionaries (see <a href="#basic-concept"></a>). This section applies every
+combination of them to the same JSON-LD document, shows what each one contributes, and
+describes the trade-offs to weigh when choosing a combination for a particular use case.
+    </p>
+
+    <section>
+      <h2>Example Input</h2>
+      <p>
+The example uses the following example JSON-LD context, which is assumed to be published at
+`https://example.org/contexts/ticket/v1` and to be available to both the producer and the
+consumer of the CBOR-LD payload:
+      </p>
+      <pre class="example" title="A JSON-LD context for event tickets">
+{
+  "@context": {
+    "@protected": true,
+    "id": "@id",
+    "type": "@type",
+    "EventTicket": "https://example.org/vocab#EventTicket",
+    "barcodeDigest": {
+      "@id": "https://example.org/vocab#barcodeDigest",
+      "@type": "https://w3id.org/security#multibase"
+    },
+    "event": {
+      "@id": "https://example.org/vocab#event",
+      "@type": "@id"
+    },
+    "holder": {
+      "@id": "https://example.org/vocab#holder",
+      "@type": "@id"
+    },
+    "seat": "https://example.org/vocab#seat",
+    "ticketClass": {
+      "@id": "https://example.org/vocab#ticketClass",
+      "@type": "https://example.org/vocab#TicketClass"
+    },
+    "validFrom": {
+      "@id": "https://example.org/vocab#validFrom",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
+    "validUntil": {
+      "@id": "https://example.org/vocab#validUntil",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    }
+  }
+}
+      </pre>
+      <p>
+The document to be compressed is an event ticket that uses this context. Serialized as JSON
+without insignificant whitespace, it is 435 bytes long.
+      </p>
+      <pre class="example" title="A JSON-LD document describing an event ticket">
+{
+  "@context": "https://example.org/contexts/ticket/v1",
+  "id": "urn:uuid:188e8450-269e-11eb-b545-d3692cf35398",
+  "type": "EventTicket",
+  "event": "https://events.example/2027/annual-conference",
+  "holder": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+  "seat": "B14",
+  "ticketClass": "general-admission",
+  "validFrom": "2027-03-01T09:00:00Z",
+  "validUntil": "2027-03-03T18:00:00Z",
+  "barcodeDigest": "zQmZgHNUQJ1Z59J1f3BRigCYhPaV1hPY5cyFR92pP5m6U2V"
+}
+      </pre>
+      <p>
+Where registry dictionaries are used, the <a>CBOR-LD Registry Entry</a> contains the
+following `typeTables`: one dictionary for the context URL, one for a URL that appears in
+every ticket for the event, and one for the values of the
+`https://example.org/vocab#TicketClass` type.
+      </p>
+      <pre class="example" title="Registry dictionaries used by the example">
+typeTables:
+  context:
+    "https://example.org/contexts/ticket/v1": 1
+  url:
+    "https://events.example/2027/annual-conference": 1
+  "https://example.org/vocab#TicketClass":
+    general-admission: 1
+    vip: 2
+      </pre>
+    </section>
+
+    <section>
+      <h2>Results</h2>
+      <p>
+The table below gives the size of the encoded document for each combination of strategies.
+Each combination corresponds to a registry entry whose `processingModel` enables or disables
+semantic compression and the codecs defined in this specification, and whose `typeTables`
+either contain the dictionaries above or are empty. The sizes count only the encoded
+document, which is the second element of the tagged array described in
+<a href="#cbor-tags-for-cbor-ld"></a>. The tag, the array header, and the registry entry ID
+add between 5 and 9 bytes to every row, depending on the registry entry ID.
+      </p>
+      <table class="simple">
+        <thead>
+          <tr>
+            <th>Semantic compression</th>
+            <th>Codecs</th>
+            <th>Registry dictionaries</th>
+            <th>Size (bytes)</th>
+            <th>Size relative to JSON-LD</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="3">JSON-LD (baseline)</td>
+            <td>435</td>
+            <td>100%</td>
+          </tr>
+          <tr>
+            <td>No</td>
+            <td>No</td>
+            <td>No</td>
+            <td>400</td>
+            <td>92%</td>
+          </tr>
+          <tr>
+            <td>Yes</td>
+            <td>No</td>
+            <td>No</td>
+            <td>337</td>
+            <td>77%</td>
+          </tr>
+          <tr>
+            <td>No</td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>356</td>
+            <td>82%</td>
+          </tr>
+          <tr>
+            <td>No</td>
+            <td>No</td>
+            <td>Yes</td>
+            <td>299</td>
+            <td>69%</td>
+          </tr>
+          <tr>
+            <td>Yes</td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>231</td>
+            <td>53%</td>
+          </tr>
+          <tr>
+            <td>Yes</td>
+            <td>No</td>
+            <td>Yes</td>
+            <td>236</td>
+            <td>54%</td>
+          </tr>
+          <tr>
+            <td>No</td>
+            <td>Yes</td>
+            <td>Yes</td>
+            <td>255</td>
+            <td>59%</td>
+          </tr>
+          <tr>
+            <td>Yes</td>
+            <td>Yes</td>
+            <td>Yes</td>
+            <td>136</td>
+            <td>31%</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+Several things are visible in these results:
+      </p>
+      <ul>
+        <li>
+Encoding the document as CBOR without any of the strategies saves only 35 bytes (8%). CBOR
+removes the punctuation of JSON but leaves every key and value as text.
+        </li>
+        <li>
+Each strategy is useful on its own, and each acts on a different part of the document:
+semantic compression on keys, codecs on values whose type has a codec, and registry
+dictionaries on particular values listed in advance. On their own, registry dictionaries
+save 101 bytes, semantic compression 63 bytes, and codecs 44 bytes. With all three enabled,
+the document shrinks to 136 bytes, 31% of its size as JSON.
+        </li>
+        <li>
+Codecs do considerably more when semantic compression is also enabled: 106 bytes instead of
+44. Without semantic compression, a codec is not applied to a single value whose compressed
+form would be a CBOR array, because a decoder could not tell it from an array of values (see
+<a href="#encode-value"></a>). In this document, that leaves the `id`, `holder`, and
+`event` URLs uncompressed. In addition, the URL codec encodes the `type` value `EventTicket`
+as its term identifier, which exists only when semantic compression is enabled.
+        </li>
+        <li>
+Codecs and registry dictionaries overlap where both apply to the same value. The `event` URL
+can be compressed by either the URL codec or the `url` dictionary; the dictionary entry takes
+precedence, so enabling the codec as well saves nothing further for that value.
+        </li>
+        <li>
+Only a registry dictionary can compress the context URL itself, because no codec applies to
+`@context` values (see <a href="#context-codec"></a>).
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Encoded Examples</h2>
+      <p>
+The following examples show the encoded document, in CBOR diagnostic notation [[RFC8949]],
+as the strategies are enabled one at a time: first none of them, then semantic compression,
+then codecs, and then registry dictionaries. In each example, the parts changed by the newly
+enabled strategy are highlighted. The entries are listed in the same order in every example,
+so that they can be compared line by line, and only the encoded document is shown, without
+the CBOR-LD tag and registry entry ID.
+      </p>
+      <pre class="example nohighlight" title="No compression strategies (400 bytes)">
+{
+  "@context": "https://example.org/contexts/ticket/v1",
+  "barcodeDigest": "zQmZgHNUQJ1Z59J1f3BRigCYhPaV1hPY5cyFR92pP5m6U2V",
+  "event": "https://events.example/2027/annual-conference",
+  "holder": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+  "id": "urn:uuid:188e8450-269e-11eb-b545-d3692cf35398",
+  "seat": "B14",
+  "ticketClass": "general-admission",
+  "type": "EventTicket",
+  "validFrom": "2027-03-01T09:00:00Z",
+  "validUntil": "2027-03-03T18:00:00Z"
+}
+      </pre>
+      <p>
+Without any of the strategies, every key and every value is a text string.
+      </p>
+      <pre class="example nohighlight" title="Semantic compression (337 bytes)">
+{
+  ****0****: "https://example.org/contexts/ticket/v1",
+  ****102****: "zQmZgHNUQJ1Z59J1f3BRigCYhPaV1hPY5cyFR92pP5m6U2V",
+  ****104****: "https://events.example/2027/annual-conference",
+  ****106****: "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+  ****108****: "urn:uuid:188e8450-269e-11eb-b545-d3692cf35398",
+  ****110****: "B14",
+  ****112****: "general-admission",
+  ****114****: "EventTicket",
+  ****116****: "2027-03-01T09:00:00Z",
+  ****118****: "2027-03-03T18:00:00Z"
+}
+      </pre>
+      <p>
+Semantic compression replaces each key with its term identifier (see
+<a href="#semantic-compression"></a>). `@context` is 0, and the terms defined by the context
+are numbered in code point order, starting at 100 and increasing by 2: `EventTicket` is 100,
+`barcodeDigest` 102, `event` 104, `holder` 106, `id` 108, `seat` 110, `ticketClass` 112,
+`type` 114, `validFrom` 116, and `validUntil` 118. The values are unchanged.
+      </p>
+      <pre class="example nohighlight" title="Semantic compression and codecs (231 bytes)">
+{
+  0: "https://example.org/contexts/ticket/v1",
+  102: ****h'7a1220a8780b7af7226216552a7da2c7b3acdc808d10637d19e009ecdb6d1fc624532a'****,
+  104: ****[2, "events.example/2027/annual-conference"]****,
+  106: ****[1025, h'ed012e6fcce36701dc791488e0d0b1745cc1e33a4c1c9fcc41c63bd343dbbe0970e6']****,
+  108: ****[3, h'188e8450269e11ebb545d3692cf35398']****,
+  110: "B14",
+  112: "general-admission",
+  114: ****100****,
+  116: ****1803891600****,
+  118: ****1804096800****
+}
+      </pre>
+      <p>
+Codecs replace the values of the types they handle with more compact forms:
+      </p>
+      <ul>
+        <li>
+The <a href="#multibase-codec">Multibase Codec</a> decodes the base58btc `barcodeDigest`
+into bytes, keeping the multibase prefix as the first byte (`7a`).
+        </li>
+        <li>
+The <a href="#url-codec">URL Codec</a> replaces the `https://`, `did:key:`, and `urn:uuid:`
+prefixes with the integers 2, 1025, and 3, and converts the key and the UUID to bytes. It
+also encodes the `type` value `EventTicket` as its term identifier, 100.
+        </li>
+        <li>
+The <a href="#xsd-datetime-codec">XSD DateTime Codec</a> encodes `validFrom` and
+`validUntil` as seconds since the Unix epoch.
+        </li>
+      </ul>
+      <pre class="example nohighlight" title="Semantic compression, codecs, and registry dictionaries (136 bytes)">
+{
+  0: ****1****,
+  102: h'7a1220a8780b7af7226216552a7da2c7b3acdc808d10637d19e009ecdb6d1fc624532a',
+  104: ****h'01'****,
+  106: [1025, h'ed012e6fcce36701dc791488e0d0b1745cc1e33a4c1c9fcc41c63bd343dbbe0970e6'],
+  108: [3, h'188e8450269e11ebb545d3692cf35398'],
+  110: "B14",
+  112: ****1****,
+  114: 100,
+  116: 1803891600,
+  118: 1804096800
+}
+      </pre>
+      <p>
+The registry dictionaries replace the context URL, the `event` URL, and the ticket class with
+their dictionary entries. The `event` entry is the byte string `h'01'` rather than the integer
+1 because dictionary entries for URLs are encoded as bytes, which keeps them distinct from the
+term identifiers that the URL Codec produces.
+      </p>
+    </section>
+
+    <section>
+      <h2>Choosing a Combination</h2>
+      <p>
+Semantic compression applies to terms defined in context documents, which are typically keys.
+For values, the registry dictionaries are consulted first, then the codec bound to the value's
+type, and if neither applies, the value is carried through unchanged (see <a href="#value-codec"></a>).
+      </p>
+      <p>
+When the goal is the smallest possible output, enabling all three compression mechanisms is optimal
+for essentially all inputs. How much each strategy contributes depends on the data; semantic compression
+is most valuable for documents with many properties and/or long terms, codecs are most valuable 
+for documents with many values that have types for which codecs exist (e.g URLs, dates, and multibase-encoded values),
+and registry dictionaries are most valuable for documents with large values that recur across many
+documents in a use case, such as context URLs and key material.
+      </p>
+      <p>
+Output size is not the only consideration. Each strategy has costs that can lead a use case
+to enable only some of them and accept a larger payload:
+      </p>
+      <dl>
+        <dt>Semantic compression</dt>
+        <dd>
+Term identifiers are derived from the complete contents of every context a document uses.
+The producer and the consumer therefore need identical copies of those contexts. It also
+adds work to both encoding and decoding, and because keys become integers, the payload cannot
+be read meaningfully with general-purpose CBOR tools. However, in most cases it is the
+most powerful general-purpose compression tool that CBOR-LD uses.
+        </dd>
+        <dt>Codecs</dt>
+        <dd>
+Codecs are inexpensive transformations of individual values and need no shared data beyond
+the codec definitions. A consumer must, however, implement every codec named by the
+<a>processing model</a>, and compressed values (dates as integers, identifiers as raw bytes)
+are not readable with general-purpose CBOR tools. Like semantic compression, codecs rely on
+the term definitions in a document's contexts to determine the type of each value.
+        </dd>
+        <dt>Registry dictionaries</dt>
+        <dd>
+Dictionary lookups are the cheapest operation at encoding and decoding time, and
+dictionaries give the largest savings for long values that recur. However, every value has
+to be known in advance and listed in a registry entry, every consumer needs the same
+dictionaries to decode a payload, and adding a value requires a new registry entry or an
+update to a provisional one. Dictionaries therefore suit stable, use-case-specific values
+and are of little use for values that vary from one document to the next.
+        </dd>
+      </dl>
+      <p>
+In general, applications that need the most compact payload, such as those that embed data
+in QR codes, NFC tags, or messages on constrained networks, will want all three strategies.
+Applications that place more weight on processing cost, implementation simplicity,
+independence from shared tables, or readability with general-purpose CBOR tools may enable
+fewer of them. As the table above shows, codecs and registry dictionaries without semantic
+compression still reduced the example document to 59% of its size as JSON.
+      </p>
+    </section>
+  </section>
+
   <section class="normative">
     <h1>CBOR Tags for CBOR-LD</h1>
     <p>
-CBOR-LD payloads need to be identifiable as such at the binary level. CBOR natively supports
-this via its "tag" feature — a header value in the binary data that describes the rest of the
+CBOR-LD payloads need to be identifiable as such at the binary level. CBOR [[!RFC8949]]
+natively supports this via its "tag" feature — a header value in the binary data that describes the rest of the
 payload via a global registry.
     </p>
     <p>
@@ -915,10 +1295,17 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
   </section>
   <section class="normative">
     <h1>Algorithms</h1>
+<p>
 In this section, we specify the algorithms required to convert JSON-LD to CBOR-LD
-and vice versa. The majority of the algorithms in this section relate to the semantic
-compression feature and are not used in conversions between CBOR-LD and JSON-LD where
-the CBOR-LD payload does not use semantic compression.
+and vice versa. The conversion algorithms are used whenever a CBOR-LD payload uses at least
+one compression strategy: semantic compression, a codec, or a registry dictionary. A payload
+that uses none of them is simply the
+<a href="#serializing-the-internal-representation-in-cbor">CBOR serialization</a> of the JSON-LD
+document. When semantic
+compression is disabled, the conversion algorithms still process the contexts used by the
+document, because codecs and registry dictionaries are selected using the term definitions
+those contexts provide, but keys are carried as text strings rather than term identifiers.
+</p>
       <h2>Encoding and Decoding</h2>
       <section>
         <h3>JSON-LD to CBOR-LD Encoding Algorithm</h3>
@@ -935,16 +1322,19 @@ Set `prefix` to the result of passing `registryEntryId` to
 Set `state` to an empty map.
           </li>
           <li>
-If the registry entry associated with `registryEntryId` requires semantic compression:
+Set `state.typeTable` to `typeTable` and `state.registryEntryId` to `registryEntryId`.
+          </li>
+          <li>
+Set `state` to the result of passing `state` and the <a>CBOR-LD Registry Entry</a>
+associated with `registryEntryId` as `registryEntry` to
+<a href="#initialize-processing-model-algorithm"></a>.
+          </li>
+          <li>
+If `state.semanticCompression` is `true`, `state.processingModeTypeEncoders` is not empty,
+or `state.typeTable` contains at least one registry dictionary that is not empty:
           <ol>
             <li>
 Set `state.strategy` to "compression".
-            </li>
-            <li>
-Set `state.typeTable` to `typeTable`.
-            </li>
-            <li>
-Set `state.registryEntryId` to `registryEntryId`.
             </li>
             <li>
 Set `state` to the result of passing `state` to
@@ -990,15 +1380,25 @@ Set `result` to the result of passing `cborldBytes` to
 Set `state`.`registryEntryId` to `result`.`registryEntryId` and `suffix` to `result`.`suffix`.
           </li>
           <li>
-If the registry entry associated with `state`.`registryEntryId` uses semantic compression:
+Set `registryEntry` to the <a>CBOR-LD Registry Entry</a> associated with
+`state`.`registryEntryId`.
+          </li>
+          <li>
+Set `state`.`typeTable` and `state`.`reverseTypeTable` to empty maps. For each entry
+<em>`type`: `map`</em> in the `typeTables` array in `registryEntry`, add that entry to
+`state`.`typeTable`, and set the value of `type` in `state`.`reverseTypeTable` to `inverseMap`,
+where `inverseMap` is `map` with the mapping inverted.
+          </li>
+          <li>
+Set `state` to the result of passing `state` and `registryEntry` to
+<a href="#initialize-processing-model-algorithm"></a>.
+          </li>
+          <li>
+If `state.semanticCompression` is `true`, `state.processingModeTypeDecoders` is not empty,
+or `state.typeTable` contains at least one registry dictionary that is not empty:
           <ol>
             <li>
 Set `state.strategy` to "decompression".
-            </li>
-            <li>
-For each entry <em>`type`: `map`</em> in the `typeTables` array in the CBOR-LD Registry Entry
-associated with `registryEntryId`, add that entry to `state`.`typeTable`, and set the value of `type`
-in `state`.`reverseTypeTable` to `inverseMap`, where `inverseMap` is `map` with the mapping inverted.
             </li>
             <li>
 Set `state` to the result of passing `state` to
@@ -1021,6 +1421,47 @@ Otherwise, set `jsonldDocument` to the result of <a href="#parsing-cbor-into-the
           </li>
           <li>
 Return `jsonldDocument`.
+          </li>
+        </ol>
+      </section>
+      <section>
+        <h3>Initialize Processing Model Algorithm</h3>
+        <p>
+This algorithm takes a map `state` and a <a>CBOR-LD Registry Entry</a> `registryEntry`, and
+returns `state`. It records in `state` the <a>processing model</a> used by `registryEntry`
+(see <a href="#expressing-a-processing-model"></a>).
+        </p>
+        <ol>
+          <li>
+If `registryEntry` has a `processingModel` member, set `processingModel` to its value.
+Otherwise, set `processingModel` to the <a>default processing model</a>: a map whose
+`semanticCompression` member is `true` and whose `codecs` member maps each type in the third
+column of the table in <a href="#codec-identifiers"></a> to the codec identifier in the first
+column of the same row.
+          </li>
+          <li>
+If `processingModel` has a `semanticCompression` member, set `state.semanticCompression` to
+its value. Otherwise, set `state.semanticCompression` to `true`.
+          </li>
+          <li>
+Set `state.processingModeTypeEncoders` and `state.processingModeTypeDecoders` to empty maps.
+          </li>
+          <li>
+If `processingModel` has a `codecs` member, then for each entry <em>`type`:
+`codecIdentifier`</em> in it:
+            <ol>
+              <li>
+If the implementation does not implement the codec identified by `codecIdentifier`, throw an
+`ERR_UNSUPPORTED_CODEC` error.
+              </li>
+              <li>
+Set the value of `type` in both `state.processingModeTypeEncoders` and
+`state.processingModeTypeDecoders` to the codec identified by `codecIdentifier`.
+              </li>
+            </ol>
+          </li>
+          <li>
+Return `state`.
           </li>
         </ol>
       </section>
@@ -1180,8 +1621,8 @@ For `unconvertedValue` in `values`:
                 <ol>
                   <li>
 Set `result` to the result of <a href="#convert-value-algorithm"></a>,
-passing `state`, `termType`, `unconvertedValue` as `value`, and `valueActiveContext`
-as `activeContext`.
+passing `state`, `termInfo`, `termType`, `unconvertedValue` as `value`, and
+`valueActiveContext` as `activeContext`.
                   </li>
                   <li>
 Set `state` to `result.state` and add `result.output` to `outputs`.
@@ -1329,8 +1770,13 @@ Otherwise, add `contextValue` to `encodedContexts`.
               </ol>
             </li>
             <li>
-If `isArray` is `true`, set `id` to the value of "@context" in `state.keywordsMap` plus 1
-and set the value of `id` in `output` to `encodedContexts`.
+If `state.semanticCompression` is `false`, set `id` to "@context". If `isArray` is `true`,
+set the value of `id` in `output` to `encodedContexts`; otherwise, set it to the first element
+of `encodedContexts`.
+            </li>
+            <li>
+Otherwise, if `isArray` is `true`, set `id` to the value of "@context" in `state.keywordsMap`
+plus 1 and set the value of `id` in `output` to `encodedContexts`.
             </li>
             <li>
 Otherwise, set `id` to the value of "@context" in `state.keywordsMap` and set the value of
@@ -1389,7 +1835,8 @@ Set `value` to the value of `key` in `input`.
 If `value` is an array, set `plural` to `true`. Otherwise, set `plural` to `false`.
                 </li>
                 <li>
-If `key` does not have an entry in `state`.`termToId`, set `termId` to `key`.
+If `state`.`semanticCompression` is `false`, or `key` does not have an entry in
+`state`.`termToId`, set `termId` to `key`.
                 </li>
                 <li>
 Otherwise, if `plural` is `true`, set `termId` to the value of `key` in `state`.`termToId` plus 1.
@@ -1471,36 +1918,58 @@ This algorithm takes maps `state`, `activeContext`, `input`, and `output`, and r
 Set `decoderData` to the result of <a href="#create-context-decoder"></a>, passing `state`.`reverseTypeTable`.
             </li>
             <li>
-Set `contextTermId` to the value of "@context" in `state`.`keywordsMap`.
+If `state`.`semanticCompression` is `false` and "@context" has an entry in `input`:
+              <ol>
+                <li>
+Set `encodedContext` to the value of "@context" in `input`.
+                </li>
+                <li>
+If `encodedContext` is an array, set the value of "@context" in `output` to an array containing,
+for each `valueToDecode` in `encodedContext` in order, the result of passing `decoderData` and
+`valueToDecode` as `value` to <a href="#decode-context"></a>.
+                </li>
+                <li>
+Otherwise, set the value of "@context" in `output` to the result of passing `decoderData` and
+`encodedContext` as `value` to <a href="#decode-context"></a>.
+                </li>
+              </ol>
             </li>
             <li>
+If `state`.`semanticCompression` is `true`:
+              <ol>
+                <li>
+Set `contextTermId` to the value of "@context" in `state`.`keywordsMap`.
+                </li>
+                <li>
 If `contextTermId` has an entry in `input`, set the value of
 "@context" in `output` to the result of <a href="#decode-context"></a>, passing `decoderData` and
 the value of `contextTermId` in `input` as `value`.
-            </li>
-            <li>
-Set `contextTermIdPlural` to the value of `contextTermId` plus 1.
-            </li>
-            <li>
-If `contextTermIdPlural` has an entry in `input`:
-              <ol>
+                </li>
                 <li>
+Set `contextTermIdPlural` to the value of `contextTermId` plus 1.
+                </li>
+                <li>
+If `contextTermIdPlural` has an entry in `input`:
+                  <ol>
+                    <li>
 If `contextTermId` also had an entry in `input` during the previous check, throw an
 `ERR_INVALID_ENCODED_CONTEXT` error.
-                </li>
-                <li>
+                    </li>
+                    <li>
 Set `encodedContexts` to be the value of `contextTermIdPlural` in `input`. If `encodedContexts` is
 not an array, throw an `ERR_INVALID_ENCODED_CONTEXT` error.
-                </li>
-                <li>
+                    </li>
+                    <li>
 Set `contexts` to be an empty array.
-                </li>
-                <li>
+                    </li>
+                    <li>
 For each `valueToDecode` in `encodedContexts`, add the result of passing `decoderData` and `valueToDecode`
 as `value` to <a href="#decode-context"></a> to `contexts`.
-                </li>
-                <li>
+                    </li>
+                    <li>
 Set the value of "@context" in `output` to `contexts`.
+                    </li>
+                  </ol>
                 </li>
               </ol>
             </li>
@@ -1549,7 +2018,23 @@ Initialize `entries` to an empty array.
 For key-value pair `key` and `value` in `input`:
               <ol>
                 <li>
-If `key` is the value of "@context" in `state`.`keywordsMap` or that value plus 1, continue.
+If `state`.`semanticCompression` is `false`:
+                  <ol>
+                    <li>
+If `key` is "@context", continue.
+                    </li>
+                    <li>
+If `key` is not a string, throw an error `ERR_UNKNOWN_CBORLD_TERM_ID`.
+                    </li>
+                    <li>
+Set `term` to `key`. If `value` is an array, set `plural` to `true`. Otherwise, set
+`plural` to `false`.
+                    </li>
+                  </ol>
+                </li>
+                <li>
+Otherwise, if `key` is the value of "@context" in `state`.`keywordsMap` or that value plus 1,
+continue.
                 </li>
                 <li>
 Otherwise, if `key` is a string, set `plural` to false and `term` to `key`.
@@ -1610,7 +2095,8 @@ Set `objectTypes` to be an empty set.
 For `term` in `activeContext`.`typeTerms`:
               <ol>
                 <li>
-If `term` does not have an entry in `state`.`termToId`, set `termId` to `term`.
+If `state`.`semanticCompression` is `false`, or `term` does not have an entry in
+`state`.`termToId`, set `termId` to `term`.
                 </li>
                 <li>
 Otherwise, set `termId` to the value of `term` in `state`.`termToId`.
@@ -1629,7 +2115,6 @@ Otherwise, continue with the next iteration on `term`.
                 </li>
                 <li>
 <i>This step intentionally left blank.</i>
-                </li>
                 </li>
                 <li>
 Set `definition` to the value of `term` in `activeContext`.`termMap`.
@@ -2365,12 +2850,21 @@ If `tableType` has an entry in `state.processingModeTypeEncoders`, set `encodedD
 calling the `Encode Value` algorithm associated with that entry's codec.
             </li>
             <li>
-If `encodedData` is defined, return `encodedData`.
+If `encodedData` is defined, return `encodedData`, unless `state.semanticCompression` is
+`false`, `termInfo.plural` is `false`, and `encodedData` is an [=array=] (see the note below).
             </li>
             <li>
 Return `valueToEncode`.
             </li>
           </ol>
+          <aside class="note">
+When semantic compression is in use, an odd key indicates that a value is an array of values,
+so a decoder can tell an array of values from a single value whose compressed form is itself
+an array, such as a value compressed by the <a href="#url-codec">URL Codec</a>. When semantic
+compression is disabled, keys are text strings and carry no such indication, so a decoder
+treats every array as an array of values. A codec is therefore not applied to a single value
+if its compressed form would be an array; the value is carried through unchanged.
+          </aside>
         </section>
         <section>
           <h4>Create Value Decoder</h4>
@@ -2486,8 +2980,9 @@ Return `decoderData`.`decoded`.
 The URL Codec compresses URL values based on the prefix of the value,
 where the prefix is the longest matching entry in the <a>URL Prefix
 Table</a>. URLs are encoded as arrays, where the first integer
-identifies the prefix of the URL. The codec first checks whether the value matches a known
-JSON-LD term identifier, encoding it as a simple integer if so. Otherwise,
+identifies the prefix of the URL. When semantic compression is in use, the codec first checks
+whether the value matches a known JSON-LD term identifier, encoding it as a simple integer if
+so. Otherwise,
 it delegates to one of the following prefix-specific sub-codecs, based
 on the prefix of the value.
         </p>
@@ -2527,8 +3022,10 @@ If <code>valueToEncode</code> is not a string, throw an
 <code>ERR_UNSUPPORTED_JSON_TYPE</code> error.
             </li>
             <li>
-Set <code>termId</code> to the result of looking up
-<code>valueToEncode</code> in <code>state.termToId</code>.
+If <code>state.semanticCompression</code> is <code>true</code>, set
+<code>termId</code> to the result of looking up <code>valueToEncode</code>
+in <code>state.termToId</code>. (When semantic compression is disabled,
+there are no term identifiers, and <code>termId</code> is not defined.)
             </li>
             <li>
 If <code>termId</code> is defined and is an integer, return it.
@@ -2633,8 +3130,10 @@ Return <code>decoder</code>.
               </ol>
             </li>
             <li>
-If <code>valueToDecode</code> is an integer, set <code>term</code> to the
-result of looking up <code>valueToDecode</code> in
+If <code>valueToDecode</code> is an integer: if
+<code>state.semanticCompression</code> is <code>false</code>, throw an
+<code>ERR_UNKNOWN_COMPRESSED_VALUE</code> error; otherwise, set
+<code>term</code> to the result of looking up <code>valueToDecode</code> in
 <code>state.idToTerm</code> and return a decoder whose
 <a href="#decode-url"></a> invocation returns <code>term</code>.
             </li>
