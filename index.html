@@ -487,14 +487,14 @@ term-codec map.
       <li>
 Encode the JSON-LD Document into CBOR-LD. This consists of replacing every key that has an
 entry in the term-codec map with its term identifier. When the value of the key is an array,
-the term identifier plus 1 is used instead, so an odd key indicates an array of values. Keys
+the term identifier plus 1 is used instead, so an odd key indicates that the original value is a JSON array of values. Keys
 that are not in the term-codec map are carried through as text strings.
       </li>
       <li>
 If and when the original JSON-LD is required, decoding from CBOR-LD to JSON-LD consists
 of replacing every integer value with the associated term from the term-codec map: an even value
 is the term identifier itself, and an odd value is the term identifier plus 1, indicating that
-the value associated with the term is an array.
+the value associated with the term must be decoded as a JSON array.
       </li>
     </ol>
   </section>
@@ -571,7 +571,7 @@ absent, its value is `true`. When `true`, term identifiers are auto-generated as
 <a href="#semantic-compression"></a>. When `false`, keys are carried as text strings, and the
 algorithms in <a href="#algorithms"></a> still apply any codecs and registry dictionaries,
 except that a codec is not applied to a single value whose compressed form would be an
-[=array=] (see <a href="#encode-value"></a>).
+[=array=] (see <a href="#encode-value"></a>), as this would be ambiguous for decoding.
         </dd>
         <dt>`codecs`</dt>
         <dd>
@@ -1770,9 +1770,17 @@ Otherwise, add `contextValue` to `encodedContexts`.
               </ol>
             </li>
             <li>
-If `state.semanticCompression` is `false`, set `id` to "@context". If `isArray` is `true`,
-set the value of `id` in `output` to `encodedContexts`; otherwise, set it to the first element
-of `encodedContexts`.
+If `state.semanticCompression` is `false`:
+              <ol>
+                <li>
+Set `id` to "@context".
+                </li>
+                <li>
+If `isArray` is `true`,
+set the value of `id` in `output` to `encodedContexts`;
+otherwise, set it to the first element of `encodedContexts`.
+                </li>
+              </ol>
             </li>
             <li>
 Otherwise, if `isArray` is `true`, set `id` to the value of "@context" in `state.keywordsMap`
@@ -3130,12 +3138,16 @@ Return <code>decoder</code>.
               </ol>
             </li>
             <li>
-If <code>valueToDecode</code> is an integer: if
-<code>state.semanticCompression</code> is <code>false</code>, throw an
+If <code>valueToDecode</code> is an integer:
+              <ol>
+                <li>
+If <code>state.semanticCompression</code> is <code>false</code>, throw an
 <code>ERR_UNKNOWN_COMPRESSED_VALUE</code> error; otherwise, set
 <code>term</code> to the result of looking up <code>valueToDecode</code> in
 <code>state.idToTerm</code> and return a decoder whose
 <a href="#decode-url"></a> invocation returns <code>term</code>.
+                </li>
+              </ol>
             </li>
             <li>
 Return.
