@@ -9,7 +9,32 @@
 <script class="remove">
   var respecConfig = {
       // extend the bibliography entries
-      localBiblio:            jsonld.localBiblio,
+      localBiblio: {
+        ...jsonld.localBiblio,
+        "IANA-CBOR-TAGS": {
+          title: "Concise Binary Object Representation (CBOR) Tags",
+          href: "https://www.iana.org/assignments/cbor-tags/cbor-tags.xhtml",
+          publisher: "IANA"
+        },
+        // Specref links IETF RFCs to their RFC Editor "info" pages, which have no
+        // section anchors; these entries make data-cite="RFCxxxx#section-n" work.
+        "RFC3987": {
+          title: "Internationalized Resource Identifiers (IRIs)",
+          href: "https://www.rfc-editor.org/rfc/rfc3987",
+          authors: ["M. Duerst", "M. Suignard"],
+          publisher: "IETF",
+          status: "Proposed Standard",
+          date: "January 2005"
+        },
+        "RFC8949": {
+          title: "Concise Binary Object Representation (CBOR)",
+          href: "https://www.rfc-editor.org/rfc/rfc8949",
+          authors: ["C. Bormann", "P. Hoffman"],
+          publisher: "IETF",
+          status: "Internet Standard",
+          date: "December 2020"
+        },
+      },
 
       // specification status (e.g. WD, LCWD, NOTE, etc.). If in doubt use ED.
       specStatus:             "ED",
@@ -266,9 +291,9 @@ capable of demonstrating the features described in this document.
 <section class="informative">
   <h1>Introduction</h1>
   <p>
-CBOR is a compact binary data serialization and messaging format. This
+CBOR [[RFC8949]] is a compact binary data serialization and messaging format. This
 specification defines CBOR-LD 1.0, a CBOR-based format to serialize Linked Data.
-The encoding is designed to leverage the existing JSON-LD ecosystem, which is
+The encoding is designed to leverage the existing JSON-LD [[JSON-LD11]] ecosystem, which is
 deployed on hundreds of millions of systems today, to provide a compact
 serialization format for those seeking efficient encoding schemes for Linked
 Data. By utilizing semantic compression schemes, compression ratios in excess of
@@ -321,17 +346,6 @@ protocols, and to efficiently store Linked Data in CBOR-based storage engines.
   <!--section class="informative">
     <h2>Typographical conventions</h2>
     <div data-include="common/typographical-conventions.html"></div>
-  </section>
-
-  <section class="informative">
-    <h2>Terminology</h2>
-
-    <p>This document uses the following terms as defined in external specifications
-      and defines terms specific to JSON-LD.</p>
-
-    <div data-include="common/terms.html"
-         data-oninclude="restrictReferences">
-    </div>
   </section-->
 
   <section class="informative">
@@ -412,7 +426,7 @@ complexity of the processors without providing an acceptable return on
 investment.
       </li>
       <li>
-Scoped contexts are the most challenging aspect of a more generalized solution.
+[=Scoped contexts=] are the most challenging aspect of a more generalized solution.
 The deeper the algorithm has to understand scoping, the more combinatorial the
 problem becomes and thus the more possible compression values there are, which
 harms compression size. The trick is to leverage the determinism in the existing
@@ -424,6 +438,252 @@ JSON-LD processing.
   </section>
 </section>
 
+  <section id="terminology" class="normative">
+    <h1>Terminology</h1>
+    <p>
+This section lists the terms used in this specification. Terms that are defined by another
+specification are listed with a short description; each links to its definition in that
+specification, which is authoritative. Wherever this specification uses one of these terms, it
+has the meaning given by the specification that defines it.
+    </p>
+
+    <section id="data-structure-terms">
+      <h2>Data Structures</h2>
+      <p>
+The algorithms in this specification operate on the following data structures, imported from
+[[[INFRA]]] [[INFRA]] and [[[ECMASCRIPT]]] [[ECMASCRIPT]].
+<a href="#internal-representation"></a> specifies how each of them is parsed from, and
+serialized to, CBOR.
+      </p>
+      <dl class="termlist">
+        <dt><dfn data-cite="INFRA#list" data-lt="array|list">array</dfn></dt>
+        <dd>
+An ordered sequence of zero or more items. [[INFRA]] calls this data structure a
+<em>list</em>; like [[JSON-LD11]], this specification calls it an array.
+        </dd>
+        <dt><dfn data-cite="INFRA#boolean">boolean</dfn></dt>
+        <dd>
+One of the two values `true` and `false`.
+        </dd>
+        <dt><dfn data-cite="INFRA#byte-sequence">byte sequence</dfn></dt>
+        <dd>
+A sequence of zero or more bytes. Byte sequences have no counterpart in JSON; this
+specification uses them to represent CBOR [=byte strings=], and a [=CBOR-LD payload=] is itself
+a byte sequence.
+        </dd>
+        <dt><dfn data-cite="INFRA#map-entry" data-lt="entry|map entry">entry</dfn></dt>
+        <dd>
+A key/value pair in a [=map=], made of a <a data-cite="INFRA#map-key">key</a> and a
+<a data-cite="INFRA#map-value">value</a>.
+        </dd>
+        <dt><dfn data-cite="INFRA#ordered-map" data-lt="map|ordered map">map</dfn></dt>
+        <dd>
+An ordered collection of [=entries=] whose keys are unique. A JSON object is represented as a
+map whose keys are [=strings=]; the keys of a map in CBOR-LD can also be [=numbers=].
+        </dd>
+        <dt><dfn data-cite="INFRA#nulls">null</dfn></dt>
+        <dd>
+The value `null`, which indicates the lack of a value.
+        </dd>
+        <dt><dfn data-cite="ECMASCRIPT#sec-terms-and-definitions-number-value">number</dfn></dt>
+        <dd>
+A numeric value, equivalent to an ECMAScript Number value, that is, a double-precision
+floating-point value [[ECMASCRIPT]].
+        </dd>
+        <dt><dfn data-cite="INFRA#ordered-set" data-lt="set|ordered set">set</dfn></dt>
+        <dd>
+An ordered collection of unique items. [[INFRA]] calls this data structure an
+<em>ordered set</em>.
+        </dd>
+        <dt><dfn data-cite="INFRA#string">string</dfn></dt>
+        <dd>
+A sequence of code units, also known as a JavaScript string. Strings are serialized as CBOR
+[=text strings=].
+        </dd>
+      </dl>
+    </section>
+
+    <section id="json-ld-terms">
+      <h2>JSON-LD Terms</h2>
+      <p>
+The following terms are imported from [[[JSON-LD11]]] [[JSON-LD11]],
+[[[JSON-LD11-API]]] [[JSON-LD11-API]], and [[[RFC3987]]] [[RFC3987]].
+      </p>
+      <dl class="termlist">
+        <dt><dfn data-cite="JSON-LD11#dfn-active-context">active context</dfn></dt>
+        <dd>
+A [=context=] that is used to resolve [=terms=] while a processing algorithm is running. The
+algorithms in <a href="#active-context-processing"></a> track the active context during
+compression and decompression.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-context">context</dfn></dt>
+        <dd>
+A set of rules for interpreting a [=JSON-LD document=], expressed as the value of an
+`@context` [=entry=]. Among other things, a context maps [=terms=] to [=IRIs=] by means of
+[=term definitions=]. A context can be written out in the document, or referenced by its
+[=IRI=].
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-embedded-context">embedded context</dfn></dt>
+        <dd>
+A [=context=] that appears as the value of an `@context` entry within a [=JSON-LD document=],
+for example in a node object. Its value is a context definition (a [=map=]), an [=IRI=]
+referencing a context, or an [=array=] combining these.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11-API#dfn-internal-representation">internal representation</dfn></dt>
+        <dd>
+The abstract data model on which the algorithms of [[JSON-LD11-API]] operate, made of
+[=arrays=], [=maps=], [=strings=], [=numbers=], [=booleans=], and [=null=]. This
+specification extends it with [=byte sequences=] (see <a href="#internal-representation"></a>).
+        </dd>
+        <dt><dfn data-cite="RFC3987#section-2"><abbr title="Internationalized Resource Identifier">IRI</abbr></dfn></dt>
+        <dd>
+An Internationalized Resource Identifier [[RFC3987]]. In JSON-LD, IRIs identify nodes,
+properties, types, and [=contexts=].
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-json-ld-document">JSON-LD document</dfn></dt>
+        <dd>
+A serialization of an RDF dataset in JSON-LD. A JSON-LD document is the input of the
+<a href="#json-ld-to-cbor-ld-encoding-algorithm"></a> and the output of the
+<a href="#cbor-ld-to-json-ld-decoding-algorithm"></a>.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-keyword">keyword</dfn></dt>
+        <dd>
+A [=string=] that is specific to JSON-LD, such as `@context`, `@id`, or `@type`.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-node-reference">node reference</dfn></dt>
+        <dd>
+A node object that has only an `@id` entry, and refers to a node that may be described
+elsewhere.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-property-scoped-context">property-scoped context</dfn></dt>
+        <dd>
+A [=scoped context=] defined by a [=term=] that is used as a property. It applies to the values
+of that property.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-scoped-context">scoped context</dfn></dt>
+        <dd>
+A [=context=] that is part of a [=term definition=], given as its `@context` entry. A scoped
+context is either a [=type-scoped context=] or a [=property-scoped context=], depending on how
+the term is used.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-term">term</dfn></dt>
+        <dd>
+A short word, defined in a [=context=], that can be expanded to an [=IRI=].
+[=Semantic compression=] replaces terms with [=term identifiers=].
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-term-definition">term definition</dfn></dt>
+        <dd>
+An [=entry=] in a [=context=] whose key defines a [=term=]. Its value is either a [=string=]
+expanding to an [=IRI=], or a [=map=] that can also give, among other things, the type of the
+term's values (`@type`), a [=scoped context=], and whether the definition is protected
+(`@protected`).
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-type-scoped-context">type-scoped context</dfn></dt>
+        <dd>
+A [=scoped context=] defined by a [=term=] that is used as a type. It applies to the node
+objects that have that type.
+        </dd>
+        <dt><dfn data-cite="JSON-LD11#dfn-typed-value">typed value</dfn></dt>
+        <dd>
+A value made of a [=string=] and a type, which is an [=IRI=]; for example, a date with the type
+`http://www.w3.org/2001/XMLSchema#date`. [=Codecs=] and [=registry dictionaries=] compress
+typed values according to their type.
+        </dd>
+      </dl>
+    </section>
+
+    <section id="cbor-terms">
+      <h2>CBOR Terms</h2>
+      <p>
+The following terms are imported from [[[RFC8949]]] [[RFC8949]].
+      </p>
+      <dl class="termlist">
+        <dt><dfn data-cite="RFC8949#section-3.1">byte string</dfn></dt>
+        <dd>
+A [=data item=] of [=major type=] 2, which contains a sequence of bytes. In the
+[=internal representation=], a byte string is a [=byte sequence=].
+        </dd>
+        <dt><dfn data-cite="RFC8949#section-1.2">data item</dfn></dt>
+        <dd>
+A single piece of CBOR data. A data item can contain other data items, such as the elements of
+a CBOR array or the keys and values of a CBOR map.
+        </dd>
+        <dt><dfn data-cite="RFC8949#section-3.1">major type</dfn></dt>
+        <dd>
+The general type of a [=data item=], given by the high-order 3 bits of its first byte: 0
+(unsigned integer), 1 (negative integer), 2 ([=byte string=]), 3 ([=text string=]), 4 (array),
+5 (map), 6 ([=tag=]), or 7 (floating-point number or simple value, such as `false`, `true`, and
+`null`).
+        </dd>
+        <dt><dfn data-cite="RFC8949#section-4.1">preferred serialization</dfn></dt>
+        <dd>
+The encoding of a [=data item=] that [[RFC8949]] recommends, which, among other things, uses the
+shortest form of each integer and the shortest floating-point encoding that preserves the
+value exactly.
+        </dd>
+        <dt><dfn data-cite="RFC8949#section-3.4" data-lt="tag|CBOR tag">tag</dfn></dt>
+        <dd>
+A [=data item=] of [=major type=] 6, made of a <em>tag number</em> and a single enclosed data
+item, the <em>tag content</em>; the tag number indicates how the tag content is to be
+interpreted. Tag numbers are registered in the IANA CBOR Tags registry [[IANA-CBOR-TAGS]].
+CBOR-LD uses tag number 51997 (`0xCB1D`), see <a href="#cbor-tags-for-cbor-ld"></a>.
+        </dd>
+        <dt><dfn data-cite="RFC8949#section-3.1">text string</dfn></dt>
+        <dd>
+A [=data item=] of [=major type=] 3, which contains a string encoded in UTF-8.
+        </dd>
+      </dl>
+    </section>
+
+    <section id="cbor-ld-terms">
+      <h2>Terms Defined by this Specification</h2>
+      <dl class="termlist">
+        <dt><dfn>CBOR-LD payload</dfn></dt>
+        <dd>
+A [=byte sequence=] that encodes a CBOR [=tag=] with tag number 51997 (`0xCB1D`), whose tag
+content is a two-element array: the Registry Entry ID of a [=CBOR-LD Registry Entry=], followed
+by the encoded document. See <a href="#cbor-tags-for-cbor-ld"></a>.
+        </dd>
+        <dt><dfn>codec</dfn></dt>
+        <dd>
+An invertible transformation that converts values of a particular type to a more compact
+CBOR representation, and back. A [=processing model=] specifies which codecs apply to which
+types. See <a href="#codecs"></a>.
+        </dd>
+        <dt><dfn data-lt="registry dictionary|type table">registry dictionary</dfn></dt>
+        <dd>
+A static table, listed in the `typeTables` of a [=CBOR-LD Registry Entry=] and identified by a
+[=type table type=], that maps values of that type to integers for use-case-specific
+compression. See <a href="#cbor-ld-registry"></a>.
+        </dd>
+        <dt><dfn>semantic compression</dfn></dt>
+        <dd>
+The compression of JSON-LD [=terms=] into [=term identifiers=], using a [=term-codec map=]
+derived from the [=contexts=] that a [=JSON-LD document=] uses. See
+<a href="#semantic-compression"></a>.
+        </dd>
+        <dt><dfn>term-codec map</dfn></dt>
+        <dd>
+The mapping between [=terms=] and [=term identifiers=] that the producer and the consumer of a
+[=CBOR-LD payload=] each derive, in the same way, from the [=contexts=] that a
+[=JSON-LD document=] uses.
+        </dd>
+        <dt><dfn>term identifier</dfn></dt>
+        <dd>
+An integer that the [=term-codec map=] associates with a [=term=] or a [=keyword=], and that
+stands for it in a [=CBOR-LD payload=] when [=semantic compression=] is used.
+        </dd>
+      </dl>
+      <p>
+Other terms defined by this specification, such as [=processing model=],
+[=default processing model=], [=codec identifier=], [=CBOR-LD Registry=],
+[=CBOR-LD Registry Entry=], and [=type table type=], are defined in the sections that introduce
+them. <a href="#index"></a> lists all of the terms that this specification defines or
+references.
+      </p>
+    </section>
+  </section>
+
   <section class="informative">
     <h1>Basic Concept</h1>
     <p>
@@ -432,24 +692,24 @@ the following mechanisms for additional compression:
     </p>
       <ul>
         <li>
-<b>Semantic compression</b>: Dynamically creates a mapping from JSON-LD terms to integers,
-by parsing JSON-LD contexts used by a JSON-LD document. These mappings are created
+<b>Semantic compression</b>: Dynamically creates a mapping from JSON-LD [=terms=] to integers,
+by parsing JSON-LD [=contexts=] used by a [=JSON-LD document=]. These mappings are created
 in an invertible way.
         </li>
         <li>
-<b>Typed-value compression (codec)</b>: Dynamically compresses typed values in an invertible
+<b>Typed-value compression (codec)</b>: Dynamically compresses [=typed values=] in an invertible
 way, based on an <i>a priori</i> understanding of the data type (e.g., removes common
 prefix strings from URLs).
         </li>
         <li>
 <b>Typed-value compression (registry dictionary)</b>: Creates static dictionaries, listed in
-a CBOR-LD Registry Entry, for use-case-specific, typed-value compression.
+a <a>CBOR-LD Registry Entry</a>, for use-case-specific, typed-value compression.
         </li>
       </ul>
     <p>
-Codecs are the basic primitive for compressing typed values in a generic way. Semantic compression
-is for compressing JSON-LD terms. Registry dictionaries are for compressing typed values in a
-use-case-specific way. Each of these is optional — CBOR-LD can be used with any, all, or none of
+[=Codecs=] are the basic primitive for compressing [=typed values=] in a generic way.
+[=Semantic compression=] is for compressing JSON-LD [=terms=]. [=Registry dictionaries=] are for
+compressing typed values in a use-case-specific way. Each of these is optional — CBOR-LD can be used with any, all, or none of
 these compression strategies. Taken together, the set of these strategies that is used for
 a particular use case is known as a <dfn>processing model</dfn>. Processing models are
 described in detail in <a href="#processing-models"></a>.
@@ -458,13 +718,13 @@ described in detail in <a href="#processing-models"></a>.
   <section class="informative">
     <h1>Semantic Compression</h1>
       <p>
-Semantic compression is a powerful tool for creating compact CBOR-LD payloads. The core idea is
-to use the information content of external JSON-LD context objects to compress JSON-LD terms.
-These external context objects are available to both the creator and the consumer of the
-payload, so this is done in an invertible way.
+[=Semantic compression=] is a powerful tool for creating compact [=CBOR-LD payloads=]. The core
+idea is to use the information content of external JSON-LD [=context=] objects to compress
+JSON-LD [=terms=]. These external context objects are available to both the creator and the
+consumer of the payload, so this is done in an invertible way.
     </p>
     <p>
-The general semantic compression process is to take a JSON-LD Document and do
+The general semantic compression process is to take a [=JSON-LD document=] and do
 the following:
     </p>
     <ol>
@@ -503,15 +763,15 @@ from CBOR-LD. Concretely, a processing model specifies:
     </p>
     <ul>
       <li>
-Whether semantic compression is applied (see <a href="#semantic-compression"></a>),
+Whether [=semantic compression=] is applied (see <a href="#semantic-compression"></a>),
       </li>
       <li>
-Which codecs are used for typed-value compression, together with the
+Which [=codecs=] are used for typed-value compression, together with the
 JSON-LD types to which each codec is applied (see <a href="#codecs"></a>).
       </li>
     </ul>
     <p>
-The registry dictionaries used for use-case-specific, typed-value compression are a distinct
+The [=registry dictionaries=] used for use-case-specific, typed-value compression are a distinct
 part of a <a>CBOR-LD Registry Entry</a>, configured through its `typeTables` field (see
 <a href="#cbor-ld-registry"></a>). They are selected independently of the processing model
 and are not part of it.
@@ -525,23 +785,23 @@ specification and behaves as follows:
       </p>
       <ul>
         <li>
-Semantic compression is enabled. Term identifiers are auto-generated from the JSON-LD
-contexts referenced by the document, as described in <a href="#semantic-compression"></a>
+[=Semantic compression=] is enabled. [=Term identifiers=] are auto-generated from the JSON-LD
+[=contexts=] referenced by the document, as described in <a href="#semantic-compression"></a>
 and specified by the algorithms in <a href="#algorithms"></a>: the compressible terms
 contributed by those contexts are sorted into Unicode code point order and assigned
 consecutive integers, so that a producer and a consumer that start from the same contexts
 derive identical term identifiers.
         </li>
         <li>
-Typed values are compressed using the generic codecs defined in <a href="#codecs"></a>,
+[=Typed values=] are compressed using the generic [=codecs=] defined in <a href="#codecs"></a>,
 including the URL codecs, the `xsd:date` and `xsd:dateTime` codecs, and the multibase
 codec, each applied on the basis of the JSON-LD type associated with a value.
         </li>
       </ul>
       <p>
-Values whose type has no applicable codec or `typeTable` entry, and terms not covered by
-any referenced context, are carried through unchanged, so that any conforming JSON-LD
-document can be round-tripped without loss.
+Values whose type has no applicable codec or `typeTable` entry, and [=terms=] not covered by
+any referenced context, are carried through unchanged, so that any conforming
+[=JSON-LD document=] can be round-tripped without loss.
       </p>
     </section>
 
@@ -562,8 +822,8 @@ absent, its value is `true`. When `true`, term identifiers are auto-generated as
         <dt>`codecs`</dt>
         <dd>
 OPTIONAL. A map from a type to a <dfn>codec identifier</dfn>. Here, a type is
-either a JSON-LD type expressed as an IRI, or the reserved value `url`, which matches
-node references and values whose term is defined with an `@type` of `@id`. During
+either a JSON-LD type expressed as an [=IRI=], or the reserved value `url`, which matches
+[=node references=] and values whose [=term=] is defined with an `@type` of `@id`. During
 conversion, the codec bound to a value's type, if any, is used to compress and decompress
 that value. When `codecs` is absent and the default processing model is not in use,
 no generic typed-value codecs are applied.
@@ -659,7 +919,7 @@ not constrain how user-specified codecs behave nor how they are specified.
 Documents that define a processing model using such codecs are
 responsible for specifying each one precisely enough for interoperable implementation,
 and bear the burden of testing and correctness. Codecs that are defined in this
-specification MUST be identified with an IRI.
+specification MUST be identified with an [=IRI=].
         </p>
         <p>
 The following example shows a processing model that uses a codec that compresses IP address
@@ -689,16 +949,16 @@ this via its "tag" feature — a header value in the binary data that describes 
 payload via a global registry.
     </p>
     <p>
-The CBOR tag `0xCB1D` (tag value `51997`) has been registered
-in <a href="https://www.iana.org/assignments/cbor-tags/cbor-tags.xhtml">the
-IANA CBOR tag registry</a> to be used for CBOR-LD. The data that immediately
+The CBOR [=tag=] `0xCB1D` (tag value `51997`) has been registered
+in the IANA "Concise Binary Object Representation (CBOR) Tags" registry
+[[IANA-CBOR-TAGS]] to be used for CBOR-LD. The data that immediately
 follows this tag value identifies the registry entry that was used to create
 the compressed payload.
     </p>
     <p>
-CBOR-LD payloads MUST be structured such that the item tagged with tag `0xCB1D` is
+[=CBOR-LD payloads=] MUST be structured such that the [=data item=] tagged with tag `0xCB1D` is
 a two-element array, and the first element MUST be a
-<a href="https://datatracker.ietf.org/doc/html/rfc8949#name-major-types">major type 0 integer</a>.
+[=major type=] 0 integer.
 This integer is a CBOR-LD Registry Entry ID. The binary structure is `tag([registryEntryId, payload])`.
     </p>
     <p>
@@ -714,7 +974,7 @@ CBOR tag value, we define the following.
       </p>
       <p>
 The <dfn>CBOR-LD Registry</dfn> is a global list that provides consumers of
-CBOR-LD payloads the information they need to reconstruct the term-codec map required
+CBOR-LD payloads the information they need to reconstruct the [=term-codec map=] required
 for decompression. A <dfn>CBOR-LD Registry Entry</dfn> contains the following:
       </p>
       <ul>
@@ -725,7 +985,7 @@ for decompression. A <dfn>CBOR-LD Registry Entry</dfn> contains the following:
 `Use Case`: The type of CBOR-LD payload this entry is to be used for.
         </li>
         <li>
-`typeTables`: The collection of registry dictionaries used with this registry entry. Each
+`typeTables`: The collection of [=registry dictionaries=] used with this registry entry. Each
 registry dictionary is identified by a <dfn>type table type</dfn> and maps values of that
 type to integers for compact encoding. A type table type is either one of the reserved
 categories (`context` which applies to context values or `url` which applies to `@id` typed
@@ -739,8 +999,8 @@ is absent, the registry entry uses the <a>default processing model</a>. A proces
 specifies the following:
           <ul>
             <li>
-whether or not semantic compression is used for dynamic JSON-LD term compression and, when
-it is, how context-based, auto-generated term identifiers are assigned,
+whether or not [=semantic compression=] is used for dynamic JSON-LD term compression and, when
+it is, how context-based, auto-generated [=term identifiers=] are assigned,
             </li>
             <li>
 the core, generic codecs used for dynamic typed-value compression — for example the codecs
@@ -820,24 +1080,24 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
   <section class="normative" id="internal-representation">
     <h2>Internal Representation</h2>
     <p>Following [[[JSON-LD11-API]]] [[JSON-LD11-API]],
-      this specification describes the processing of JSON-LD documents and CBOR-LD documents in terms of an abstract
-      <dfn data-cite="JSON-LD11-API#dfn-internal-representation">internal representation</dfn>.
+      this specification describes the processing of [=JSON-LD documents=] and CBOR-LD documents in terms of an abstract
+      [=internal representation=].
     </p>
 
     <p>In order to represent CBOR-specific data structures, we need to extend JSON-LD's internal representation.
       In addition to
-      <dfn data-cite="INFRA#list">arrays</dfn>,
-      <dfn data-cite="INFRA#ordered-map">maps</dfn>,
-      <dfn data-cite="INFRA#javascript-string">strings</dfn>,
-      <dfn data-cite="ECMASCRIPT#sec-terms-and-definitions-number-value">numbers</dfn>,
-      <dfn data-cite="INFRA#boolean">booleans</dfn>,
+      [=arrays=],
+      [=maps=],
+      [=strings=],
+      [=numbers=],
+      [=booleans=],
       and
-      <dfn data-cite="INFRA#nulls">nulls</dfn>,
-      this specification uses <dfn data-cite="INFRA#byte-sequence">byte sequences</dfn>.
+      [=nulls=],
+      this specification uses [=byte sequences=].
     </p>
 
-    <p>Also note that, while JSON only allows strings to be keys of a map,
-      CBOR allows values of any type to be keys of a map, including numbers.</p>
+    <p>Also note that, while JSON only allows [=strings=] to be keys of a [=map=],
+      CBOR [[RFC8949]] allows values of any type to be keys of a map, including [=numbers=].</p>
 
     <p>Also note that the output of the <a href="#cbor-ld-to-json-ld-decoding-algorithm"></a>
       will never contain any of these extensions,
@@ -845,12 +1105,16 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
 
     <section>
       <h2>Parsing CBOR into the internal representation</h2>
+      <p>
+        A CBOR [=data item=] [[RFC8949]] is parsed into the internal representation
+        according to its [=major type=], as follows:
+      </p>
       <ul>
         <li>A data item with major type 0 or 1 (positive or negative integer, respectively)
           is parsed as the equivalent [=number=].
           Note that this may lead to loss of precision for very large integers (|`n`| ≥ 2<sup>53</sup>).
         </li>
-        <li>A data item with major type 2 (binary string) is parsed as a [=byte sequence=].</li>
+        <li>A data item with major type 2 ([=byte string=]) is parsed as a [=byte sequence=].</li>
         <li>A data item with major type 3 (text string) is parsed as a [=string=].</li>
         <li>A data item with major type 4 (array) is parsed as an [=array=]
           whose items are parsed by recursively applying these rules.</li>
@@ -866,7 +1130,7 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
         <li>Any other data item is not representable in the internal representation, and should raise an error.</li>
       </ul>
       <p class="note">
-        It should be noted that CBOR tags (major type 6) are not parsed into the internal representation.
+        It should be noted that CBOR [=tags=] (major type 6) are not parsed into the internal representation.
          CBOR-LD does not use CBOR tags, except at the top level,
          and this tag is managed in an ad-hoc fashion in Section&nbsp;<a href="#get-registry-entry-id-algorithm"></a>.
       </p>
@@ -874,6 +1138,10 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
 
     <section>
       <h2>Serializing the internal representation in CBOR</h2>
+      <p>
+        Values in the internal representation are serialized as CBOR [=data items=] [[RFC8949]],
+        as follows:
+      </p>
       <ul>
         <li id="serialize-null-bool">
           [=Null=] and [=boolean=] values are serialized with major type 7,
@@ -884,7 +1152,7 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
           &mdash; that is, that have no fractional part and have a value between -(2<sup>53</sup>-1) and
           2<sup>53</sup>-1 inclusive &mdash;
           are serialized as CBOR integers (major types 0 and 1 depending on their sign),
-          choosing the shortest form.
+          choosing the shortest form, as in the [=preferred serialization=] of CBOR.
         </li>
         <li id="serialize-float">
           [=Numbers=] that are not <a data-cite="ECMASCRIPT#sec-number.issafeinteger">safe integers</a> (see above)
@@ -895,12 +1163,12 @@ the registry repository maintainers on a "first-come, first-served" basis, witho
           (although some implementations may not be capable of efficiently finding the minimum form).
         </li>
         <li id="serialize-string">
-          [=Strings=] are serialized as CBOR UTF-8 text strings (major type 3).
+          [=Strings=] are serialized as CBOR UTF-8 [=text strings=] (major type 3).
           Note that, unlike JSON,
           CBOR does not require any escaping in strings.
         </li>
         <li id="serialize-byte-sequence">
-          [=Byte sequences=] are serialized as CBOR binary strings (major type 2).
+          [=Byte sequences=] are serialized as CBOR [=byte strings=] (major type 2).
         </li>
         <li id="serialize-array">
           [=Arrays=] are serialized as CBOR arrays (major type 4),
@@ -1673,10 +1941,11 @@ Return `objectTypes`.
       <h2>Active Context Processing</h2>
         <p>
 The algorithms in this section describe how to determine
-what components of the context documents associated with a JSON-LD
-document are in use at any point during compression or decompression.
-These algorithms include how to apply embedded, type-scoped, and
-property-scoped contexts with CBOR-LD. This is in contrast to the Context
+what components of the context documents associated with a [=JSON-LD document=]
+are in use at any point during compression or decompression.
+These algorithms include how to apply [=embedded context|embedded=],
+[=type-scoped context|type-scoped=], and [=property-scoped context|property-scoped=]
+contexts with CBOR-LD. This is in contrast to the Context
 Loading algorithms defined later in this specification, which describe how
 to construct the mappings from terms to integers that are the core CBOR-LD
 compression technique. Together, the Active Context Processing and Context
@@ -3622,7 +3891,10 @@ Return `result`.
     <section>
       <h2>CBOR Tag</h2>
       <p>
-This specification registers a CBOR tag to allow consumers to identify CBOR-LD payloads.
+This specification registers a CBOR [=tag=] in the IANA "Concise Binary Object Representation
+(CBOR) Tags" registry [[IANA-CBOR-TAGS]], which is defined in
+<a data-cite="RFC8949#section-9.2">Section 9.2</a> of [[RFC8949]], to allow consumers to
+identify [=CBOR-LD payloads=].
 <b>The following is provisional, and has not yet been ratified by IANA.</b>
       </p>
       <p>
@@ -3651,6 +3923,8 @@ This specification registers a CBOR tag to allow consumers to identify CBOR-LD p
       </p>
     </section>
   </section>
+
+  <section id="index" class="appendix"></section>
 
 </body>
 </html>
