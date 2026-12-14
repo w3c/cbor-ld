@@ -4389,12 +4389,218 @@ Return |result|.
     </section>
   </section>
 
-  <section class="informative">
+  <section id="security-considerations" class="informative">
     <h1>Security Considerations</h1>
+    <p>
+CBOR-LD serializes JSON-LD in CBOR, so the security considerations of
+<a data-cite="JSON-LD11#security">JSON-LD</a> [[JSON-LD11]] and of
+<a data-cite="RFC8949#section-10">CBOR</a> [[RFC8949]] apply to it. This section describes
+considerations that are specific to CBOR-LD.
+    </p>
+
+    <section id="security-integrity-authenticity-confidentiality">
+      <h2>Integrity, Authenticity, and Confidentiality</h2>
+      <p>
+CBOR-LD is an encoding, not a security mechanism. A [=CBOR-LD payload=] carries no signature,
+checksum, or encryption, so CBOR-LD by itself does not show who created a payload, does not detect
+changes to it, and does not keep its contents secret. A payload is a [=byte sequence=] that can be
+copied exactly, and a copy, such as one read from a printed barcode and reproduced on another
+document, decodes to the same JSON-LD document as the original. These properties underlie the
+threats that [[VC-BARCODES-THREAT-MODEL]] calls <em>Barcode Data Tampering</em>,
+<em>Issuer Spoofing via Forged Barcode</em>, and <em>Optical Data Duplication</em>.
+      </p>
+      <p>
+Applications that need integrity or authenticity protect the JSON-LD document itself, for example
+with a digital signature such as a [[VC-DATA-INTEGRITY]] proof, and verify it after decoding.
+Applications that need confidentiality encrypt the payload. A signature shows only that the
+decoded document has not changed since it was signed; it does not prevent a valid payload from
+being copied or presented again. Applications that need to detect duplication or replay bind the
+document to its holder, or to the context in which it is used, by other means.
+      </p>
+    </section>
+
+    <section id="security-decoding-material">
+      <h2>Integrity of Contexts and Registry Entries</h2>
+      <p>
+Decoding a [=CBOR-LD payload=] depends on material that the payload does not contain: the
+[=CBOR-LD Registry Entry=] identified by its Registry Entry ID, including that entry's
+[=registry dictionaries=] and [=processing model=]; any table that the caller supplies when the
+entry requires one (`callerProvidedTable`); the definitions of the [=codecs=] that the processing
+model uses; and, when [=semantic compression=] is used, the complete contents of every
+[=context=] that the document uses, from which the [=term-codec map=] is derived. If the decoder's
+copy of any of this material differs from the encoder's, decoding does not necessarily fail. An
+integer can decode to a different [=term=], context, or value, producing a well-formed JSON-LD
+document that differs from the one that was encoded.
+      </p>
+      <p>
+An attacker who can change this material can therefore change the meaning of payloads without
+changing the payloads themselves. For example, a context retrieved over an insecure connection, or
+from a host that the attacker controls, can be replaced by one that defines the same terms in a
+different order, which changes the [=term identifiers=] assigned to them, or that maps them to
+different [=IRIs=]. This is the CBOR-LD counterpart of the risk of altered remote contexts
+described in [[JSON-LD11]]. Implementations can reduce this risk as follows:
+      </p>
+      <ul>
+        <li>
+Keep local copies of the contexts that the application accepts, obtained from trusted sources.
+Contexts whose content never changes once published, such as versioned contexts, are
+preferable, and a context that is retrieved can be checked against a known cryptographic hash of
+its content.
+        </li>
+        <li>
+Decode only payloads whose Registry Entry ID identifies a registry entry that the application
+has chosen to support, and reject other payloads rather than decoding them with another entry.
+Entries in the first-come, first-served range of the <a>CBOR-LD Registry</a> are registered
+without review, so the existence of an entry says little about its quality or trustworthiness.
+        </li>
+        <li>
+Avoid provisional registry entries, which may change or be removed, for payloads that need to be
+decoded consistently for a long time, such as those printed on documents that remain valid for
+years.
+        </li>
+        <li>
+Distribute caller-provided tables through channels that protect their integrity, and change them
+only by agreement among all of the parties that produce and consume the payloads that use them.
+        </li>
+        <li>
+Enable only codecs whose definitions the application has reviewed. A decoder that does not
+implement a codec named by a processing model reports an `ERR_UNSUPPORTED_CODEC` error rather
+than ignoring the codec.
+        </li>
+      </ul>
+      <p>
+When the decoded document is signed, verifying the signature detects many such discrepancies.
+However, a verifier also relies on the same contexts to interpret the verified document, so the
+contexts used for verification need the same protection.
+      </p>
+    </section>
+
+    <section id="security-untrusted-input">
+      <h2>Payloads as Untrusted Input</h2>
+      <p>
+Decoders process bytes from sources they do not control, such as a scanned barcode or a message
+received over a network, and they do so before any signature on the decoded document can be
+checked. [[VC-BARCODES-THREAT-MODEL]] describes this as
+<em>Quishing via Malicious Barcode Injection</em>: an input crafted to attack the CBOR parser, the
+CBOR-LD and JSON-LD processors, or the network clients that a decoder uses, whether or not the
+input is a valid payload. In addition to the risks described in
+<a data-cite="RFC8949#section-10">Section 10</a> of [[RFC8949]], such as deeply nested data items
+and very large declared lengths, decoding CBOR-LD has risks of its own:
+      </p>
+      <ul>
+        <li>
+<b>Expansion.</b> A small payload can decode to a much larger document, because each
+[=term identifier=], registry dictionary entry, and codec output, such as a URL prefix, is
+replaced by a longer string, and a payload can repeat them many times. JSON-LD processing of the
+decoded document can expand it further, as described in [[JSON-LD11]].
+        </li>
+        <li>
+<b>Context processing.</b> Every context that a payload uses, including the contexts that those
+contexts import, is processed during decoding. A payload can use many contexts, or contexts that
+are large or slow to retrieve.
+        </li>
+        <li>
+<b>Network requests.</b> A payload can cause a decoder to retrieve contexts from URLs of the
+payload creator's choosing; see <a href="#security-context-retrieval"></a>.
+        </li>
+      </ul>
+      <p>
+Decoders should therefore limit the size of the payload, the depth of nesting, the size of the
+decoded document, and the number and size of the contexts they process. They should stop at the
+first error rather than return a partial document, and should not act on decoded data, or present
+it as trustworthy, until any proof it carries has been verified.
+      </p>
+    </section>
+
+    <section id="security-context-retrieval">
+      <h2>Context Retrieval</h2>
+      <p>
+The <a href="#load-context-algorithm"></a> and the <a href="#add-context-algorithm"></a> retrieve
+contexts that are identified by URL. The context URLs that
+a [=registry dictionary=] maps to integers are known in advance, but a payload can also carry any
+other context URL as a string, which <a href="#decode-context"></a> returns unchanged. A decoder
+that retrieves whatever contexts a payload names lets the payload's creator choose where the
+decoder sends requests. This enables server-side request forgery, in which a decoder running on a
+server is made to send requests to hosts that the attacker cannot reach directly, such as hosts on
+an internal network. It also lets the payload's creator learn when, and from where, the payload is
+decoded (see <a href="#privacy-context-retrieval"></a>). The retrieved context can itself be
+malicious, very large, or slow to arrive, and a decoder that depends on retrieving contexts cannot
+decode anything while the hosts that serve them are unreachable.
+      </p>
+      <p>
+Decoders that process payloads from untrusted sources should not retrieve contexts from URLs taken
+from the payload. Instead, they should resolve context URLs against a set of contexts chosen in
+advance, such as those in the registry entry's context table, and reject payloads that use any
+other context. Applications that do allow retrieval should restrict it to trusted hosts, use secure
+connections, and limit the time and size of each retrieval.
+      </p>
+    </section>
   </section>
 
-  <section class="informative">
+  <section id="privacy-considerations" class="informative">
     <h1>Privacy Considerations</h1>
+    <p>
+Many of the <a data-cite="JSON-LD11#privacy">privacy considerations of JSON-LD</a> [[JSON-LD11]] apply to
+CBOR-LD.
+    </p>
+
+    <section id="privacy-disclosure">
+      <h2>Compression Is Not Confidentiality</h2>
+      <p>
+A [=CBOR-LD payload=] contains all of the information in the document that it encodes. Its binary
+form is not readable by people, but anyone who has the [=CBOR-LD Registry Entry=] and the
+[=contexts=] that it uses, which are typically public, can decode it. Payloads are often stored in
+media that are easy to read without the knowledge of the person who carries them: a printed
+barcode can be photographed, or scanned from a distance, and an NFC tag can be read by any reader
+nearby.
+      </p>
+      <p>
+A payload also discloses the whole document at once: CBOR-LD has no means of revealing only some
+of the values in a document, so a person who presents a payload for one purpose reveals everything
+in it.
+      </p>
+    </section>
+
+    <section id="privacy-linkability">
+      <h2>Linkability</h2>
+      <p>
+A CBOR-LD payload is the same sequence of bytes
+every time it is presented. Parties who see it on different occasions can recognize it, and so
+link those occasions to one another and, when unique CBOR-LD payloads strongly relate to individuals,
+to the person who presented it. CBOR-LD cannot make a static payload unlinkable.
+Applications that need unlinkable presentations use other mechanisms, and the parties that read
+payloads can limit linkage by not retaining or sharing them.
+      </p>
+    </section>
+
+    <section id="privacy-metadata">
+      <h2>Information Revealed without Decoding</h2>
+      <p>
+Some information in a payload can be read without decoding the document. The Registry Entry ID at
+the start of every payload identifies the [=CBOR-LD Registry Entry=] that was used, and so the use
+case; it can also reveal the kind of document, or the organization that produced it, if the entry
+was registered for that kind of document or that organization. Context URLs and other values that
+are not compressed appear in the payload as text. [=Registry dictionaries=] are published in the
+<a>CBOR-LD Registry</a>, so anyone can look up a value that a payload encodes as an integer from
+one of them. Applications for which the kind or origin of a document is sensitive should take this
+into account when choosing a registry entry, and personal data should never be placed in a
+registry dictionary.
+      </p>
+    </section>
+
+    <section id="privacy-context-retrieval">
+      <h2>Context Retrieval</h2>
+      <p>
+An encoder or decoder that retrieves contexts from the Web reveals to the hosts that serve them,
+and to observers of the network, that it is processing a document that uses those contexts, when
+it is doing so, and from what network location. Because a payload can name contexts of its
+creator's choosing (see <a href="#security-context-retrieval"></a>), the creator of a payload can
+give it a unique context URL and learn each time, and from where, it is decoded.
+Implementations should use local copies of the
+contexts they support, rather than retrieving contexts when processing each document, as
+[[JSON-LD11]] also advises.
+      </p>
+    </section>
   </section>
 
   <section class="informative">
