@@ -4033,7 +4033,8 @@ The XSD DateTime Codec compresses values whose type is
 datetime values are encoded as a single integer count of seconds since
 the Unix epoch (Major Type 0 or 1). Sub-second-precision datetime values
 are encoded as a two-element CBOR array `[`|seconds|`,`
-|milliseconds|`]`, both as Major Type 0 integers. As with the XSD
+|milliseconds|`]`, with seconds encoded as Major Type 0 or 1 and
+milliseconds as a Major Type 0 integer. As with the XSD
 Date Codec, the value is only compressed if the compression is lossless
 (the original string round-trips through the encoding exactly).
         </p>
@@ -4041,7 +4042,7 @@ Date Codec, the value is only compressed if the compression is lossless
         <section>
           <h4>Encode XSD DateTime</h4>
           <p>
-This algorithm takes a string |value|, and optionally returns a number or an array.
+This algorithm takes a string |value|, and optionally returns a string, a number or an array.
           </p>
           <ol>
             <li>
@@ -4164,7 +4165,9 @@ Set |instantMs| to
 |value|`[0] * 1000 +` |value|`[1]`.
                 </li>
                 <li>
-Return |instantMs|.
+Return the UTC ISO 8601 string for the instant |instantMs| milliseconds since
+the Unix epoch, with exactly three fractional second digits and a trailing
+<code>Z</code>.
                 </li>
               </ol>
             </li>
